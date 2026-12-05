@@ -10,4 +10,7 @@ bc1f943729beda83a4f3ee7b8777f995815577b35fdc55ea0442c5eab5df194d *de.medizininfo
 30923775afe0269c2f93ba7e9d6244cfaaea0a629a59a25e7a5667950a9e2347 *dvmd.kdl.r4-2025.0.1.tgz
 dfbc3ac95df91ed845cc6b60920d2875f679361fa0e16f227cee93c4a9ab2104 *hl7.fhir.uv.extensions.r4-5.3.0.tgz
 b3964eba08ee699bc121b905c4290641e54dd34f2cf3b5cd3edeb08a40a66979 *hl7.fhir.uv.ips-2.0.0.tgz
+d785be8474c7ec7988e32e326430d9ca4aeb2cac4a1f195022e4d6f7dc5c5291 *hl7.fhir.uv.sdc-4.0.0.tgz
+083c7b36df03d26aedabaddd1feaee14771e8b62214844244c5db2a83c1343ea *hl7.fhir.uv.subscriptions-backport.r4-1.1.0.tgz
+7ee6f04d78ced803dd567559a0d178bafbd2d3b71db61bbbf6b15c796a1a664d *hl7.fhir.uv.xver-r5.r4-0.1.0.tgz
 f8c33fd30f8daf78f7496540a841e3fd20585279c0e785fb97394e44d6f24fee *hl7.terminology.r4-7.2.0.tgz

@@ -10,7 +10,10 @@ In scope:
 - A JSON report (`valid`, counts per severity, issues with path, message, severity and the profile that raised them) and a single-page UI that renders it.
 - Pinned, vendored profile packages, so the service starts and validates offline.
 
-Out of scope: XML input, a FHIR server, persistence, authentication, a CLI (the REST endpoint is scriptable with `curl`), and terminology validation against LOINC, SNOMED CT, ICD-10-GM and OPS (see [Limits](#limits)).
+- A command line mode for CI: validates files and folders, sets the exit code, writes JUnit XML.
+- A conformance test that validates every example the profile packages publish.
+
+Out of scope: XML input, a FHIR server, persistence, authentication, and terminology validation against LOINC, SNOMED CT, ICD-10-GM and OPS (see [Limits](#limits)).
 
 ## Flow
 
@@ -39,7 +42,7 @@ flowchart LR
 
 The dependencies are the transitive closure of those three `package.json` files, taken from the registry (full list in `FhirPackages.java`). Where packages ask for different versions of the same dependency (for example `de.basisprofil.r4` 1.5.4 and 1.6.0), the version the ISiK package pins wins. `hl7.fhir.r4.core` is not vendored because HAPI ships it. `hl7.fhir.r4.examples` and the SMART/IPA packages are skipped; nothing validated here references them.
 
-**All packages are loaded with `NpmPackageValidationSupport.loadPackageFromClasspath`.** HAPI does not resolve package dependencies, so dependencies load first and the three profile packages last. `SnapshotGeneratingValidationSupport` builds snapshots for the differential-only profiles. `hl7.fhir.uv.xver-r5.r4` is needed because ISiK Encounter and Schedule profiles use cross-version extensions; without it their snapshots fail to generate.
+**All packages are loaded with `NpmPackageValidationSupport.loadPackageFromClasspath`.** HAPI does not resolve package dependencies, so dependencies load first and the three profile packages last. `SnapshotGeneratingValidationSupport` builds snapshots for the differential-only profiles. `hl7.fhir.uv.xver-r5.r4` is needed because ISiK Encounter and Schedule profiles use cross-version extensions; without it their snapshots fail to generate. Only its StructureDefinitions are loaded: the package also ships R5 ValueSets and CodeSystems under the R4 canonical URLs, and loading them made valid `MedicationStatement.status = active` and Questionnaire item type `choice` fail. The conformance test below found that.
 
 **The raw JSON goes to the validator, not a parsed HAPI model.** Parsing first would reject a wrong code (`gender: "weiblich"`) before validation. Sending the string lets the validator report it as an issue with a path. Jackson reads only `resourceType`, `id` and `meta.profile` for the report header and rejects input that is not a JSON object with a `resourceType` (HTTP 400).
 
@@ -47,11 +50,15 @@ The dependencies are the transitive closure of those three `package.json` files,
 
 **Per-issue profile comes from the validator's message.** HAPI's message object has no profile field, but the instance validator ends its profile-related messages with `(from <canonical>|<version>)`. `profileOf` extracts that; the field is null for base-spec findings.
 
-**No CLI.** `curl -d @file.json` against the endpoint covers scripting, and a second entry point would double what has to be tested.
+**Unavailable terminology downgrades an error to a warning.** When a code system is not bundled (LOINC, SNOMED CT, EDQM, ISO 11073, IHE format codes, ICD-10-GM, OPS), HAPI reports an error even for a correct code. That says nothing about the resource, so `ProfileValidator` reports it as a warning prefixed `Terminology not checked:`. The match is a fixed list of messages and system URLs, covered by the conformance test. Real binding errors against bundled systems stay errors.
+
+**The conformance test is the main check.** `ConformanceTest` validates all 307 example resources inside the three profile packages against the profiles they declare and requires zero errors. 13 declare no profile and are skipped. Three ISiK pupil-reaction Observations are skipped with a stated reason: their slice is chosen by a LOINC value set, which cannot be evaluated offline.
+
+**The CLI shares the validator, not the web stack.** `java -jar app.jar validate <files or folders> [--profile url] [--junit file]` is handled in `ValidatorApplication.main` before Spring starts, so it needs no port and starts faster. Exit code 0: all valid; 1: at least one invalid or unreadable file; 2: unusable arguments. JUnit XML has one test case per file, so CI shows validation results like test results.
 
 ## Limits
 
-- **Terminology is not validated for external code systems.** LOINC, SNOMED CT, ICD-10-GM and OPS are licensed or very large and are not bundled, so codes in them are not checked against their value sets; the validator reports `CodeSystem is unknown and can't be validated` as a warning. Bindings to code systems inside the packages and in HL7 core (for example `AdministrativeGender`) are checked and fail as errors.
+- **Terminology is not validated for external code systems.** LOINC, SNOMED CT, ICD-10-GM and OPS are licensed or very large and are not bundled, so codes in them are not checked against their value sets; the validator reports those findings as warnings (see above). Slicing that depends on such a value set cannot be evaluated either. Bindings to code systems inside the packages and in HL7 core (for example `AdministrativeGender`) are checked and fail as errors.
 - **Startup takes several seconds and the first validation a few more**, because snapshots are generated lazily. Later requests are fast.
 - **`dom-6` (no narrative) shows up as a warning** on every sample, because the samples carry no `text`. It is a base-spec best-practice rule, not an ISiK or MII requirement.
 - HAPI's validator is not a replacement for the official test suites (gematik Referenzvalidator, MII conformance checks). It is a fast first check.
@@ -62,6 +69,7 @@ The dependencies are the transitive closure of those three `package.json` files,
 src/main/java/de/ibourk/validator/
   ValidatorApplication      Spring Boot entry point
   ValidationController      POST /api/validate, GET /api/packages
+  Cli, JunitXml             the `validate` command line mode
   ProfileValidator          builds the HAPI validator, produces the Report
   Report                    response model (summary + issues)
   FhirPackages              the pinned package list

@@ -57,13 +57,32 @@ Sample report (shortened):
 
 `valid` is false when there is at least one error. A failing validation is still HTTP 200; HTTP 400 means the request could not be validated (not JSON, no `resourceType`, unknown `profile`). `GET /api/packages` lists the pinned packages.
 
+## Command line
+
+For CI pipelines. Validates files and folders (searched recursively) and sets the exit code: 0 all valid, 1 at least one invalid, 2 unusable arguments.
+
+```powershell
+java -jar target/fhir-isik-mii-validator-0.1.0.jar validate path/to/resources --junit report.xml
+```
+
+```text
+FAIL samples/isik-patient-invalid.json (3 errors, 1 warnings)
+  Patient: Patient.identifier: minimum required = 1, but only found 0 (from https://gematik.de/fhir/isik/StructureDefinition/ISiKPatient|6.0.0)
+PASS samples/isik-patient-valid.json (0 errors, 1 warnings)
+2 file(s), 1 valid, 1 invalid
+```
+
+`--profile <canonical URL>` (repeatable) overrides `meta.profile`; `--junit <file>` writes one test case per file.
+
 ## Samples
 
 [`src/main/resources/static/samples/`](src/main/resources/static/samples) holds synthetic resources in valid/invalid pairs: ISiK Patient, MII Patient and MII laboratory Observation. The tests validate each of them and assert the expected result.
 
+Beyond those, `ConformanceTest` validates all 307 example resources that the ISiK and MII packages publish and requires zero errors (291 are validated; 3 are skipped with a stated reason and 13 declare no profile).
+
 ## Limits
 
-LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled, so codes from them are reported as warnings ("CodeSystem is unknown and can't be validated") rather than checked. This is a fast first check, not a replacement for the official conformance test suites.
+LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled, so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. This is a fast first check, not a replacement for the official conformance test suites.
 
 ## Tests
 

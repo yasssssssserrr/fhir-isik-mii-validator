@@ -20,13 +20,16 @@ public final class FhirPackages {
             new Pkg("de.medizininformatikinitiative.kerndatensatz.base", "2026.0.1"),
             new Pkg("de.medizininformatikinitiative.kerndatensatz.laborbefund", "2026.0.3"));
 
+    /** Cross-version extensions; loaded for its StructureDefinitions only (see ProfileValidator). */
+    public static final Pkg XVER = new Pkg("hl7.fhir.uv.xver-r5.r4", "0.1.0");
+
     public static final List<Pkg> DEPENDENCIES = List.of(
             new Pkg("de.medizininformatikinitiative.kerndatensatz.meta", "2026.0.0"),
             new Pkg("de.basisprofil.r4", "1.6.0"),
-            new Pkg("hl7.fhir.uv.xver-r5.r4", "0.1.0"),
             new Pkg("hl7.fhir.uv.subscriptions-backport.r4", "1.1.0"),
             new Pkg("hl7.fhir.uv.extensions.r4", "5.3.0"),
             new Pkg("hl7.terminology.r4", "7.2.0"),
+            new Pkg("hl7.fhir.uv.sdc", "4.0.0"),
             new Pkg("hl7.fhir.uv.ips", "2.0.0"),
             new Pkg("de.gematik.terminology", "1.0.6"),
             new Pkg("de.gematik.ti", "1.3.1"),
