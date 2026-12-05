@@ -28,6 +28,9 @@
   .verdict strong { font-size: 1.25rem; }
   .verdict .ok { color: var(--ok); } .verdict .bad { color: var(--error); }
   .meta { color: var(--muted); font-size: .875rem; font-family: var(--mono); overflow-wrap: anywhere; }
+  .entries { margin-top: 1.5rem; }
+  .entries h2 { font-size: 1rem; margin: 0 0 .5rem; }
+  .entries .ok { color: var(--ok); } .entries .bad { color: var(--error); }
   section.group { margin-top: 1.5rem; }
   section.group h2 { font-size: 1rem; margin: 0 0 .5rem; }
   .error h2, .fatal h2 { color: var(--error); } .warning h2 { color: var(--warning); } .information h2 { color: var(--info); }
@@ -54,6 +57,8 @@
         <option value="mii-patient-invalid.json">MII Patient, unknown gender code</option>
         <option value="mii-lab-valid.json">MII laboratory Observation, valid</option>
         <option value="mii-lab-invalid.json">MII laboratory Observation, incomplete</option>
+        <option value="bundle-valid.json">Bundle, two valid entries</option>
+        <option value="bundle-mixed.json">Bundle, one entry fails</option>
       </select>
     </div>
     <div>
@@ -101,6 +106,22 @@ function render(report) {
   verdict.append(el("span", "", counts.join(", ") || "no findings"));
   root.replaceChildren(verdict);
   root.append(el("p", "meta", "Validated against: " + (report.profiles.join(", ") || "base resource only")));
+
+  if (report.entries.length) {
+    const box = el("section", "entries");
+    box.append(el("h2", "", "Entries (" + report.entries.length + ")"));
+    const list = el("ol");
+    for (const e of report.entries) {
+      const item = el("li");
+      const verdict = el("strong", e.valid ? "ok" : "bad", e.valid ? "Valid" : "Not valid");
+      const errors = e.counts.error || 0;
+      item.append(el("span", "path", "entry[" + e.index + "] " + (e.resourceType || "?") + (e.resourceId ? "/" + e.resourceId : "") + " "), verdict);
+      if (errors) item.append(el("span", "", " " + plural(errors, "error")));
+      box.append(list);
+      list.append(item);
+    }
+    root.append(box);
+  }
 
   for (const [severity, label] of GROUPS) {
     const issues = report.issues.filter((i) => i.severity === severity);

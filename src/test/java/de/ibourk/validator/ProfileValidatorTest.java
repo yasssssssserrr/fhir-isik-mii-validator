@@ -106,6 +106,39 @@ class ProfileValidatorTest {
     }
 
     @Test
+    void bundleWithValidEntriesIsValidAndListsEachEntry() throws IOException {
+        Report report = validator.validate(sample("bundle-valid.json"), List.of());
+
+        assertThat(report.valid()).isTrue();
+        assertThat(report.entries()).hasSize(2).allSatisfy(e -> assertThat(e.valid()).isTrue());
+        assertThat(report.entries().get(0).profiles()).containsExactly(ISIK_PATIENT);
+    }
+
+    @Test
+    void bundleReportsWhichEntryFailed() throws IOException {
+        Report report = validator.validate(sample("bundle-mixed.json"), List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.entries()).extracting(Report.Entry::valid).containsExactly(true, false, true);
+        assertThat(report.entries().get(1).resourceId()).isEqualTo("isik-patient-invalid");
+        assertThat(report.issues().stream().filter(i -> i.severity().equals("error")))
+                .isNotEmpty()
+                .allSatisfy(i -> assertThat(i.entry()).isEqualTo(1));
+    }
+
+    @Test
+    void aSingleResourceHasNoEntries() throws IOException {
+        assertThat(validator.validate(sample("isik-patient-valid.json"), List.of()).entries()).isEmpty();
+    }
+
+    @Test
+    void entryOfReadsTheIndexFromABundleLocation() {
+        assertThat(ProfileValidator.entryOf("Bundle.entry[3].resource/*Patient/x*/.name[0]")).isEqualTo(3);
+        assertThat(ProfileValidator.entryOf("Bundle.type")).isNull();
+        assertThat(ProfileValidator.entryOf(null)).isNull();
+    }
+
+    @Test
     void profileOfReadsTheCanonicalFromAValidatorMessage() {
         assertThat(ProfileValidator.profileOf("minimum required = 1 (from https://x.example/P|1.0)"))
                 .isEqualTo("https://x.example/P|1.0");

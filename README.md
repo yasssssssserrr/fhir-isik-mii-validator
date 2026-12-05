@@ -55,6 +55,8 @@ Sample report (shortened):
 }
 ```
 
+For a Bundle, each entry is validated against the profiles it declares; `entries` lists every entry with its own verdict and each issue carries its `entry` index. The Bundle is valid only if every entry is.
+
 `valid` is false when there is at least one error. A failing validation is still HTTP 200; HTTP 400 means the request could not be validated (not JSON, no `resourceType`, unknown `profile`). `GET /api/packages` lists the pinned packages.
 
 ## Command line
@@ -82,7 +84,7 @@ Beyond those, `ConformanceTest` validates all 307 example resources that the ISi
 
 ## Limits
 
-LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled, so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. This is a fast first check, not a replacement for the official conformance test suites.
+LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled (BfArM's packages are only available under its own download terms), so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. This is a fast first check, not a replacement for the official conformance test suites.
 
 ## Tests
 

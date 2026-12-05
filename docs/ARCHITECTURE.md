@@ -10,6 +10,7 @@ In scope:
 - A JSON report (`valid`, counts per severity, issues with path, message, severity and the profile that raised them) and a single-page UI that renders it.
 - Pinned, vendored profile packages, so the service starts and validates offline.
 
+- Bundles: every entry is validated against the profiles it declares, and the report says which entry failed.
 - A command line mode for CI: validates files and folders, sets the exit code, writes JUnit XML.
 - A conformance test that validates every example the profile packages publish.
 
@@ -54,11 +55,14 @@ The dependencies are the transitive closure of those three `package.json` files,
 
 **The conformance test is the main check.** `ConformanceTest` validates all 307 example resources inside the three profile packages against the profiles they declare and requires zero errors. 13 declare no profile and are skipped. Three ISiK pupil-reaction Observations are skipped with a stated reason: their slice is chosen by a LOINC value set, which cannot be evaluated offline.
 
+**Bundles need no extra validation step, only a readable report.** HAPI already validates each entry of a Bundle against the entry's own `meta.profile`. The report adds the missing part: each issue carries the `entry` index parsed from its location (`Bundle.entry[i]`), and `entries` lists every entry with its resource type, id, profiles and its own verdict. The Bundle is `valid` only if no entry has an error.
+
 **The CLI shares the validator, not the web stack.** `java -jar app.jar validate <files or folders> [--profile url] [--junit file]` is handled in `ValidatorApplication.main` before Spring starts, so it needs no port and starts faster. Exit code 0: all valid; 1: at least one invalid or unreadable file; 2: unusable arguments. JUnit XML has one test case per file, so CI shows validation results like test results.
 
 ## Limits
 
-- **Terminology is not validated for external code systems.** LOINC, SNOMED CT, ICD-10-GM and OPS are licensed or very large and are not bundled, so codes in them are not checked against their value sets; the validator reports those findings as warnings (see above). Slicing that depends on such a value set cannot be evaluated either. Bindings to code systems inside the packages and in HL7 core (for example `AdministrativeGender`) are checked and fail as errors.
+- **Terminology is not validated for external code systems.** LOINC, SNOMED CT, ICD-10-GM and OPS are licensed or very large and are not bundled, so codes in them are not checked against their value sets; the validator reports those findings as warnings (see above). Slicing that depends on such a value set cannot be evaluated either.
+- **ICD-10-GM and OPS are not bundled, and why.** The BfArM FHIR packages (`bfarm.terminologien.icd10gm`, canonical `terminologien.bfarm.de`) are not on packages.fhir.org or Simplifier. BfArM distributes them from its own site, where downloading creates a contract of use that the downloader accepts, so they are not vendored here. The ISiK and MII profiles also reference the HL7 Germany system `http://fhir.de/CodeSystem/bfarm/icd-10-gm`, which is a placeholder without codes, so a downloaded BfArM package would additionally need a verified mapping between the two canonicals. Bindings to code systems inside the packages and in HL7 core (for example `AdministrativeGender`) are checked and fail as errors.
 - **Startup takes several seconds and the first validation a few more**, because snapshots are generated lazily. Later requests are fast.
 - **`dom-6` (no narrative) shows up as a warning** on every sample, because the samples carry no `text`. It is a base-spec best-practice rule, not an ISiK or MII requirement.
 - HAPI's validator is not a replacement for the official test suites (gematik Referenzvalidator, MII conformance checks). It is a fast first check.

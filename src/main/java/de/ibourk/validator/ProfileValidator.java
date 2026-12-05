@@ -33,6 +33,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProfileValidator {
 
+    private static final Pattern ENTRY = Pattern.compile("^Bundle\\.entry\\[(\\d+)\\]");
+
     private static final Pattern FROM_PROFILE = Pattern.compile("\\(from (https?://[^)\\s]+)\\)");
 
     /**
@@ -120,7 +122,27 @@ public class ProfileValidator {
                 applied.add(p.asString());
             }
         }
-        return Report.of(root.path("resourceType").asString(), root.path("id").asString(null), applied, issues);
+        return Report.of(root.path("resourceType").asString(), root.path("id").asString(null), applied, issues,
+                entriesOf(root, issues));
+    }
+
+    /** One line per Bundle entry, from the issues whose path starts with {@code Bundle.entry[i]}. */
+    private static List<Report.Entry> entriesOf(JsonNode root, List<Report.Issue> issues) {
+        var entries = new ArrayList<Report.Entry>();
+        int index = 0;
+        for (JsonNode entry : root.path("entry")) {
+            final int i = index++;
+            JsonNode resource = entry.path("resource");
+            var own = issues.stream().filter(issue -> Integer.valueOf(i).equals(issue.entry())).toList();
+            var profiles = new ArrayList<String>();
+            for (JsonNode p : resource.path("meta").path("profile")) {
+                profiles.add(p.asString());
+            }
+            var counts = Report.countBySeverity(own);
+            entries.add(new Report.Entry(i, resource.path("resourceType").asString(null),
+                    resource.path("id").asString(null), profiles, Report.isValid(counts), counts));
+        }
+        return entries;
     }
 
     private static Report.Issue toIssue(SingleValidationMessage m) {
@@ -130,7 +152,14 @@ public class ProfileValidator {
             severity = "warning";
             message = "Terminology not checked: " + message;
         }
-        return new Report.Issue(severity, m.getLocationString(), m.getLocationLine(), message, profileOf(message));
+        return new Report.Issue(severity, m.getLocationString(), m.getLocationLine(), message, profileOf(message),
+                entryOf(m.getLocationString()));
+    }
+
+    /** The index in {@code Bundle.entry[i]} at the start of a location, or null when the issue is not inside an entry. */
+    static Integer entryOf(String location) {
+        Matcher m = ENTRY.matcher(location == null ? "" : location);
+        return m.find() ? Integer.valueOf(m.group(1)) : null;
     }
 
     private JsonNode parse(String json) {
