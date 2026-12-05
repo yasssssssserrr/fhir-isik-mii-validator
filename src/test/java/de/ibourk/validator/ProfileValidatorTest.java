@@ -1,0 +1,114 @@
+package de.ibourk.validator;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class ProfileValidatorTest {
+
+    private static final String ISIK_PATIENT = "https://gematik.de/fhir/isik/StructureDefinition/ISiKPatient";
+
+    private static ProfileValidator validator;
+
+    @BeforeAll
+    static void load() throws IOException {
+        validator = new ProfileValidator();
+    }
+
+    static String sample(String name) throws IOException {
+        try (InputStream in = ProfileValidatorTest.class.getResourceAsStream("/static/samples/" + name)) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @Test
+    void validIsikPatientHasNoErrors() throws IOException {
+        Report report = validator.validate(sample("isik-patient-valid.json"), List.of());
+
+        assertThat(report.valid()).isTrue();
+        assertThat(report.counts()).doesNotContainKeys("error", "fatal");
+        assertThat(report.profiles()).containsExactly(ISIK_PATIENT);
+    }
+
+    @Test
+    void isikPatientWithoutIdentifierFailsOnTheMissingSlice() throws IOException {
+        Report report = validator.validate(sample("isik-patient-invalid.json"), List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.message()).contains("Patient.identifier: minimum required = 1");
+            assertThat(i.profile()).startsWith(ISIK_PATIENT);
+        });
+    }
+
+    @Test
+    void validMiiPatientHasNoErrors() throws IOException {
+        assertThat(validator.validate(sample("mii-patient-valid.json"), List.of()).valid()).isTrue();
+    }
+
+    @Test
+    void miiPatientWithUnknownGenderCodeFailsOnTheCodeBinding() throws IOException {
+        Report report = validator.validate(sample("mii-patient-invalid.json"), List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.path()).isEqualTo("Patient.gender");
+        });
+    }
+
+    @Test
+    void validMiiLabObservationHasNoErrors() throws IOException {
+        assertThat(validator.validate(sample("mii-lab-valid.json"), List.of()).valid()).isTrue();
+    }
+
+    @Test
+    void miiLabObservationWithoutIdentifierAndCategoryFails() throws IOException {
+        Report report = validator.validate(sample("mii-lab-invalid.json"), List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.issues().stream().filter(i -> i.severity().equals("error")).map(Report.Issue::message))
+                .anyMatch(m -> m.contains("Observation.identifier: minimum required = 1"))
+                .anyMatch(m -> m.contains("Observation.category: minimum required = 1"));
+    }
+
+    @Test
+    void explicitProfileOverridesTheDeclaredOne() throws IOException {
+        // the MII sample declares the MII profile; the issues must come from the ISiK profile we asked for
+        Report report = validator.validate(sample("mii-patient-invalid.json"), List.of(ISIK_PATIENT));
+
+        assertThat(report.profiles()).containsExactly(ISIK_PATIENT);
+        assertThat(report.valid()).isFalse();
+        assertThat(report.issues()).anySatisfy(i -> assertThat(i.path()).isEqualTo("Patient.gender"));
+    }
+
+    @Test
+    void unknownProfileIsRejected() {
+        assertThatThrownBy(
+                        () -> validator.validate("{\"resourceType\":\"Patient\"}", List.of("https://example.org/nope")))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessageContaining("Unknown profile");
+    }
+
+    @Test
+    void inputWithoutResourceTypeIsRejected() {
+        assertThatThrownBy(() -> validator.validate("{\"id\":\"x\"}", List.of()))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> validator.validate("not json", List.of()))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void profileOfReadsTheCanonicalFromAValidatorMessage() {
+        assertThat(ProfileValidator.profileOf("minimum required = 1 (from https://x.example/P|1.0)"))
+                .isEqualTo("https://x.example/P|1.0");
+        assertThat(ProfileValidator.profileOf("no profile here")).isNull();
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "id": "isik-patient-invalid",
+  "meta": { "profile": ["https://gematik.de/fhir/isik/StructureDefinition/ISiKPatient"] },
+  "name": [{ "given": ["Erika"] }],
+  "gender": "female",
+  "birthDate": "1957-08-12"
+}

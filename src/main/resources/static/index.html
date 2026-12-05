@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISiK / MII FHIR validator</title>
+<style>
+  :root {
+    --ink: #1c2321; --muted: #5b6662; --paper: #f7f6f2; --rule: #d9d6cc; --field: #fff;
+    --error: #a3271f; --warning: #8a5a00; --info: #2f5d8a; --ok: #2d6a3e;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 .25rem; }
+  .lede { color: var(--muted); margin: 0 0 2rem; max-width: 42rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: .75rem; }
+  label { display: block; font-size: .875rem; color: var(--muted); margin-bottom: .25rem; }
+  select, input, button { font: inherit; padding: .5rem .75rem; border: 1px solid var(--ink); background: var(--field); color: var(--ink); border-radius: 2px; }
+  button { background: var(--ink); color: var(--paper); cursor: pointer; }
+  button:disabled { opacity: .6; cursor: progress; }
+  :focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 16rem; padding: .75rem; font: .875rem/1.45 var(--mono); border: 1px solid var(--rule); background: var(--field); color: var(--ink); border-radius: 2px; resize: vertical; }
+  .packages { font-size: .875rem; color: var(--muted); margin: .5rem 0 0; }
+  #report { margin-top: 2.5rem; }
+  .verdict { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: baseline; border-top: 2px solid var(--ink); padding-top: .75rem; }
+  .verdict strong { font-size: 1.25rem; }
+  .verdict .ok { color: var(--ok); } .verdict .bad { color: var(--error); }
+  .meta { color: var(--muted); font-size: .875rem; font-family: var(--mono); overflow-wrap: anywhere; }
+  section.group { margin-top: 1.5rem; }
+  section.group h2 { font-size: 1rem; margin: 0 0 .5rem; }
+  .error h2, .fatal h2 { color: var(--error); } .warning h2 { color: var(--warning); } .information h2 { color: var(--info); }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { padding: .75rem 0; border-top: 1px solid var(--rule); }
+  li .path { font-family: var(--mono); font-size: .875rem; }
+  li .msg { margin: .125rem 0; overflow-wrap: anywhere; }
+  li .from { font-size: .8125rem; color: var(--muted); font-family: var(--mono); overflow-wrap: anywhere; }
+  .failure { color: var(--error); margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ISiK / MII FHIR validator</h1>
+  <p class="lede">Checks a FHIR R4 resource against the gematik ISiK and Medizininformatik-Initiative profiles it declares in <code>meta.profile</code>, or against one you choose. Use synthetic data only.</p>
+
+  <div class="bar">
+    <div>
+      <label for="sample">Sample</label>
+      <select id="sample">
+        <option value="isik-patient-valid.json">ISiK Patient, valid</option>
+        <option value="isik-patient-invalid.json">ISiK Patient, no identifier</option>
+        <option value="mii-patient-valid.json">MII Patient, valid</option>
+        <option value="mii-patient-invalid.json">MII Patient, unknown gender code</option>
+        <option value="mii-lab-valid.json">MII laboratory Observation, valid</option>
+        <option value="mii-lab-invalid.json">MII laboratory Observation, incomplete</option>
+      </select>
+    </div>
+    <div>
+      <label for="profile">Profile (optional canonical URL)</label>
+      <input id="profile" list="profiles" size="52" placeholder="from meta.profile">
+      <datalist id="profiles">
+        <option value="https://gematik.de/fhir/isik/StructureDefinition/ISiKPatient">
+        <option value="https://gematik.de/fhir/isik/StructureDefinition/ISiKDiagnose">
+        <option value="https://www.medizininformatik-initiative.de/fhir/core/modul-person/StructureDefinition/Patient">
+        <option value="https://www.medizininformatik-initiative.de/fhir/core/modul-labor/StructureDefinition/ObservationLab">
+      </datalist>
+    </div>
+    <button id="run" type="button">Validate</button>
+  </div>
+
+  <label for="input">FHIR resource (JSON)</label>
+  <textarea id="input" spellcheck="false"></textarea>
+  <p class="packages" id="packages"></p>
+
+  <div id="report" aria-live="polite"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const GROUPS = [["fatal", "Fatal", "fatal"], ["error", "Errors", "error"], ["warning", "Warnings", "warning"], ["information", "Information", "information"]];
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+async function loadSample() {
+  $("input").value = await (await fetch("samples/" + $("sample").value)).text();
+  $("report").replaceChildren();
+}
+
+function el(tag, className, text) {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined && text !== null) e.textContent = text;
+  return e;
+}
+
+function render(report) {
+  const root = $("report");
+  const verdict = el("div", "verdict");
+  verdict.append(el("strong", report.valid ? "ok" : "bad", report.valid ? "Valid" : "Not valid"));
+  verdict.append(el("span", "", report.resourceType + (report.resourceId ? "/" + report.resourceId : "")));
+  const counts = GROUPS.filter(([k]) => report.counts[k]).map(([k, , word]) => k === "information" ? report.counts[k] + " information" : plural(report.counts[k], word));
+  verdict.append(el("span", "", counts.join(", ") || "no findings"));
+  root.replaceChildren(verdict);
+  root.append(el("p", "meta", "Validated against: " + (report.profiles.join(", ") || "base resource only")));
+
+  for (const [severity, label] of GROUPS) {
+    const issues = report.issues.filter((i) => i.severity === severity);
+    if (!issues.length) continue;
+    const group = el("section", "group " + severity);
+    group.append(el("h2", "", label + " (" + issues.length + ")"));
+    const list = el("ol");
+    for (const i of issues) {
+      const item = el("li");
+      item.append(el("div", "path", i.path + (i.line > 1 ? " (line " + i.line + ")" : "")));
+      item.append(el("div", "msg", i.message));
+      if (i.profile) item.append(el("div", "from", "from " + i.profile));
+      list.append(item);
+    }
+    group.append(list);
+    root.append(group);
+  }
+}
+
+async function validate() {
+  const run = $("run");
+  run.disabled = true;
+  try {
+    const profile = $("profile").value.trim();
+    const res = await fetch("api/validate" + (profile ? "?profile=" + encodeURIComponent(profile) : ""), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: $("input").value,
+    });
+    const body = await res.json();
+    if (res.ok) render(body);
+    else $("report").replaceChildren(el("p", "failure", body.error || "Request failed (" + res.status + ")"));
+  } catch (e) {
+    $("report").replaceChildren(el("p", "failure", "Could not reach the validator: " + e.message));
+  } finally {
+    run.disabled = false;
+  }
+}
+
+$("sample").addEventListener("change", loadSample);
+$("run").addEventListener("click", validate);
+fetch("api/packages").then((r) => r.json()).then((p) => {
+  $("packages").textContent = "Profiles: " + p.profiles.map((x) => x.name + " " + x.version).join(" · ");
+});
+loadSample();
+</script>
+</body>
+</html>
