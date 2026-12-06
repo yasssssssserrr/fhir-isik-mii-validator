@@ -60,6 +60,13 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <!-- each test class that loads the validator holds all FHIR packages in memory -->
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Xmx3g</argLine>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>
