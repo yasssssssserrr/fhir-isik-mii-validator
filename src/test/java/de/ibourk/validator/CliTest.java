@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
 
 class CliTest {
 
@@ -57,6 +58,24 @@ class CliTest {
         assertThat(Files.readString(junit))
                 .contains("<testsuite name=\"fhir-validation\" tests=\"2\" failures=\"1\">")
                 .contains("<failure message=\"3 error(s)\">");
+    }
+
+    @Test
+    void writesSarifAndMarkdownForAnInvalidFile() throws IOException {
+        sample("isik-patient-invalid.json");
+        Path sarif = dir.resolve("report.sarif");
+        Path markdown = dir.resolve("summary.md");
+
+        int code = run(dir.toString(), "--sarif", sarif.toString(), "--markdown", markdown.toString());
+
+        assertThat(code).isEqualTo(Cli.INVALID);
+        var doc = JsonMapper.builder().build().readTree(Files.readString(sarif));
+        var errors = doc.path("runs").get(0).path("results");
+        assertThat(errors).isNotEmpty();
+        assertThat(errors.get(0).path("locations").get(0).path("physicalLocation").path("artifactLocation")
+                .path("uri").asString()).endsWith("isik-patient-invalid.json");
+        assertThat(Files.readString(markdown)).contains("| 1 | 0 | 1 | 3 |")
+                .contains("`Patient`: Patient.identifier: minimum required = 1");
     }
 
     @Test

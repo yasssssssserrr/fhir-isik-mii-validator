@@ -10,7 +10,8 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * {@code java -jar validator.jar validate <file-or-folder>... [--profile <canonical>]... [--junit <report.xml>]}
+ * {@code java -jar validator.jar validate <file-or-folder>... [--profile <canonical>]... [--junit <report.xml>]
+ * [--sarif <report.sarif>] [--markdown <summary.md>]}
  *
  * <p>Validates every {@code .json} file (folders are searched recursively) and exits with 0 when all are valid,
  * 1 when at least one has an error, and 2 when the arguments are unusable. Meant for CI pipelines.
@@ -22,7 +23,8 @@ public final class Cli {
     static final int USAGE = 2;
 
     private static final String USAGE_TEXT =
-            "usage: validate <file-or-folder>... [--profile <canonical-url>]... [--junit <report.xml>]";
+            "usage: validate <file-or-folder>... [--profile <canonical-url>]... [--junit <report.xml>] "
+                    + "[--sarif <report.sarif>] [--markdown <summary.md>]";
 
     /** One file's outcome: a report, or the reason the file could not be validated at all. */
     record Outcome(Path file, Report report, String problem) {
@@ -38,6 +40,8 @@ public final class Cli {
         List<Path> inputs = new ArrayList<>();
         List<String> profiles = new ArrayList<>();
         Path junit = null;
+        Path sarif = null;
+        Path markdown = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--profile" -> {
@@ -51,6 +55,18 @@ public final class Cli {
                         return usage(err, "--junit needs a file name");
                     }
                     junit = Path.of(args[i]);
+                }
+                case "--sarif" -> {
+                    if (++i == args.length) {
+                        return usage(err, "--sarif needs a file name");
+                    }
+                    sarif = Path.of(args[i]);
+                }
+                case "--markdown" -> {
+                    if (++i == args.length) {
+                        return usage(err, "--markdown needs a file name");
+                    }
+                    markdown = Path.of(args[i]);
                 }
                 default -> inputs.add(Path.of(args[i]));
             }
@@ -77,15 +93,22 @@ public final class Cli {
         long failed = outcomes.stream().filter(Outcome::failed).count();
         out.printf("%d file(s), %d valid, %d invalid%n", outcomes.size(), outcomes.size() - failed, failed);
 
-        if (junit != null) {
-            try {
-                Files.writeString(junit, JunitXml.of(outcomes), StandardCharsets.UTF_8);
-            } catch (IOException e) {
-                err.println("cannot write " + junit + ": " + e.getMessage());
-                return USAGE;
-            }
+        if (junit != null && !write(junit, JunitXml.of(outcomes), err)
+                || sarif != null && !write(sarif, SarifJson.of(outcomes), err)
+                || markdown != null && !write(markdown, MarkdownSummary.of(outcomes), err)) {
+            return USAGE;
         }
         return failed == 0 ? OK : INVALID;
+    }
+
+    private static boolean write(Path file, String content, PrintStream err) {
+        try {
+            Files.writeString(file, content, StandardCharsets.UTF_8);
+            return true;
+        } catch (IOException e) {
+            err.println("cannot write " + file + ": " + e.getMessage());
+            return false;
+        }
     }
 
     private static int usage(PrintStream err, String problem) {

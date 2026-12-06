@@ -11,7 +11,7 @@ In scope:
 - Pinned, vendored profile packages, so the service starts and validates offline.
 
 - Bundles: every entry is validated against the profiles it declares, and the report says which entry failed.
-- A command line mode for CI: validates files and folders, sets the exit code, writes JUnit XML.
+- A command line mode for CI: validates files and folders, sets the exit code, writes JUnit XML, SARIF and a Markdown summary.
 - A conformance test that validates every example the profile packages publish.
 
 Out of scope: XML input, a FHIR server, persistence, authentication, and terminology validation against LOINC, SNOMED CT, ICD-10-GM and OPS (see [Limits](#limits)).
@@ -57,7 +57,7 @@ The dependencies are the transitive closure of those three `package.json` files,
 
 **Bundles need no extra validation step, only a readable report.** HAPI already validates each entry of a Bundle against the entry's own `meta.profile`. The report adds the missing part: each issue carries the `entry` index parsed from its location (`Bundle.entry[i]`), and `entries` lists every entry with its resource type, id, profiles and its own verdict. The Bundle is `valid` only if no entry has an error.
 
-**The CLI shares the validator, not the web stack.** `java -jar app.jar validate <files or folders> [--profile url] [--junit file]` is handled in `ValidatorApplication.main` before Spring starts, so it needs no port and starts faster. Exit code 0: all valid; 1: at least one invalid or unreadable file; 2: unusable arguments. JUnit XML has one test case per file, so CI shows validation results like test results.
+**The CLI shares the validator, not the web stack.** `java -jar app.jar validate <files or folders> [--profile url] [--junit file] [--sarif file] [--markdown file]` is handled in `ValidatorApplication.main` before Spring starts, so it needs no port and starts faster. Exit code 0: all valid; 1: at least one invalid or unreadable file; 2: unusable arguments. JUnit XML has one test case per file, so CI shows validation results like test results. SARIF carries errors and warnings with file URI and line so GitHub Code Scanning can annotate a pull request; information messages and "terminology not checked" warnings stay out of it because they would bury real findings. The Markdown summary escapes HTML, since messages quote the validated resource.
 
 ## Limits
 
@@ -73,7 +73,9 @@ The dependencies are the transitive closure of those three `package.json` files,
 src/main/java/de/ibourk/validator/
   ValidatorApplication      Spring Boot entry point
   ValidationController      POST /api/validate, GET /api/packages
-  Cli, JunitXml             the `validate` command line mode
+  Cli                       the `validate` command line mode
+  JunitXml, SarifJson,      its report formats
+  MarkdownSummary
   ProfileValidator          builds the HAPI validator, produces the Report
   Report                    response model (summary + issues)
   FhirPackages              the pinned package list

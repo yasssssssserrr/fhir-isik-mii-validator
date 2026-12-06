@@ -74,7 +74,29 @@ PASS samples/isik-patient-valid.json (0 errors, 1 warnings)
 2 file(s), 1 valid, 1 invalid
 ```
 
-`--profile <canonical URL>` (repeatable) overrides `meta.profile`; `--junit <file>` writes one test case per file.
+`--profile <canonical URL>` (repeatable) overrides `meta.profile`. Reports, each optional:
+
+| Flag | Output |
+|---|---|
+| `--junit <file>` | JUnit XML, one test case per file |
+| `--sarif <file>` | SARIF 2.1.0 for GitHub Code Scanning: errors and warnings with file, line and profile; information and "terminology not checked" warnings are left out |
+| `--markdown <file>` | A summary table plus a collapsible list of errors per failing file, for `$GITHUB_STEP_SUMMARY` or a PR comment |
+
+### In GitHub Actions
+
+Annotate pull requests and show a summary (validates the FHIR files under `fhir/`; build the jar with `./mvnw -DskipTests package`):
+
+```yaml
+- run: java -jar target/fhir-isik-mii-validator-0.1.0.jar validate fhir --sarif fhir.sarif --markdown summary.md
+- run: cat summary.md >> "$GITHUB_STEP_SUMMARY"
+  if: ${{ !cancelled() }}
+- uses: github/codeql-action/upload-sarif@v4
+  if: ${{ !cancelled() }}
+  with:
+    sarif_file: fhir.sarif
+```
+
+The first step fails when a file is invalid; `if: !cancelled()` makes the summary and the SARIF upload run anyway. `--markdown` overwrites its file, hence the `cat >>` to keep other steps' summaries. Code Scanning annotates only files that are part of the repository and the pull request.
 
 ## Samples
 

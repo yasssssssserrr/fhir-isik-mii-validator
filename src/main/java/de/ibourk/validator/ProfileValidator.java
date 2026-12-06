@@ -35,7 +35,9 @@ public class ProfileValidator {
 
     private static final Pattern ENTRY = Pattern.compile("^Bundle\\.entry\\[(\\d+)\\]");
 
-    private static final String ICD_10_GM = "http://fhir.de/CodeSystem/bfarm/icd-10-gm";
+    static final String TERMINOLOGY_NOT_CHECKED_PREFIX = "Terminology not checked: ";
+
+    private static final String ICD_10_GM ="http://fhir.de/CodeSystem/bfarm/icd-10-gm";
 
     private static final Pattern ICD_10_GM_CODE = Pattern.compile("[A-Z]\\d{2}(\\.\\d{1,4})?[!*+\\u2020]?");
 
@@ -180,7 +182,7 @@ public class ProfileValidator {
         String message = m.getMessage();
         if (severity.equals("error") && TERMINOLOGY_NOT_CHECKED.matcher(message).find()) {
             severity = "warning";
-            message = "Terminology not checked: " + message;
+            message = TERMINOLOGY_NOT_CHECKED_PREFIX + message;
         }
         return new Report.Issue(severity, m.getLocationString(), m.getLocationLine(), message, profileOf(message),
                 entryOf(m.getLocationString()));
