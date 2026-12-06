@@ -2,13 +2,17 @@
 
 [![CI](https://github.com/yasssssssserrr/fhir-isik-mii-validator/actions/workflows/ci.yml/badge.svg)](https://github.com/yasssssssserrr/fhir-isik-mii-validator/actions/workflows/ci.yml)
 
-Validates FHIR R4 resources against the German **ISiK** (gematik, Stufe 6) and **MII Kerndatensatz** (Base and Laborbefund) profiles with the HAPI FHIR validator, and returns a readable report grouped by severity. It runs offline: the profile packages are pinned and bundled.
+Validates FHIR R4 resources against the German **ISiK** (gematik, Stufe 6) and **MII Kerndatensatz** (Base and Laborbefund) profiles and the Swiss **CH IPS** and **CH EMR** profiles with the HAPI FHIR validator, and returns a readable report grouped by severity. It runs offline: the profile packages are pinned and bundled.
 
 | Profile set | Package | Version |
 |---|---|---|
 | ISiK | `de.gematik.isik` | 6.0.0 |
 | MII Base (Person, Fall, Diagnose, Prozedur) | `de.medizininformatikinitiative.kerndatensatz.base` | 2026.0.1 |
 | MII Labor | `de.medizininformatikinitiative.kerndatensatz.laborbefund` | 2026.0.3 |
+| CH IPS (Swiss International Patient Summary) | `ch.fhir.ig.ch-ips` | 2.0.0 |
+| CH EMR (Swiss electronic patient record summary) | `ch.fhir.ig.ch-emr` | 1.0.0-ballot |
+
+CH EMR is an STU1 ballot that runs until the end of 2026, so its profiles may still change. The Swiss packages depend on CH Core 7.0.0-ballot, CH Term 3.4.0 and CH EMED 6.0.0, which are bundled too.
 
 Design, package choices and limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -24,7 +28,9 @@ Needs Java 17, or Docker.
 docker compose up --build
 ```
 
-Open <http://localhost:8080> for the report UI. Startup takes several seconds while the packages load.
+Open <http://localhost:8080> for the report UI. Startup takes several seconds while the packages load. All packages are held in memory, so the app needs about 1.5 GB of Java heap (about 2 GB of RAM); the Docker image sizes its heap from the container's memory.
+
+To let a browser app on another origin call the API, set `VALIDATOR_CORS_ALLOWED_ORIGINS` (comma separated, for example `http://localhost:5173`). It is off by default and applies to `/api/**` for GET and POST.
 
 ## Use the API
 
@@ -102,7 +108,9 @@ The first step fails when a file is invalid; `if: !cancelled()` makes the summar
 
 [`src/main/resources/static/samples/`](src/main/resources/static/samples) holds synthetic resources in valid/invalid pairs: ISiK Patient, MII Patient and MII laboratory Observation. The tests validate each of them and assert the expected result.
 
-Beyond those, `ConformanceTest` validates all 307 example resources that the ISiK and MII packages publish and requires zero errors (291 are validated; 3 are skipped with a stated reason and 13 declare no profile).
+There is also a CH IPS document Bundle pair (valid, and one with a missing `Procedure.status` in the last entry).
+
+Beyond those, `ConformanceTest` validates all 437 example resources that the ISiK, MII and Swiss packages publish and requires zero errors (392 are validated; 45 are skipped with a stated reason: 13 declare no profile, 3 need LOINC to pick a slice, 29 write `Quantity.system` as `http://snomed.info/sct|<edition>`, which the closed dosage slices of CH EMR do not match). Swiss examples that are standalone resources are not penalised for references into other example files, because the profiles ask for those to be in the same Bundle.
 
 ## Limits
 

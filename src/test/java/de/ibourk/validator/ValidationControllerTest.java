@@ -2,6 +2,7 @@ package de.ibourk.validator;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -51,6 +52,14 @@ class ValidationControllerTest {
         mvc.perform(get("/api/packages"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profiles[0].name").value("de.gematik.isik"))
-                .andExpect(jsonPath("$.profiles[0].version").value("6.0.0"));
+                .andExpect(jsonPath("$.profiles[0].version").value("6.0.0"))
+                .andExpect(jsonPath("$.profiles[?(@.name=='ch.fhir.ig.ch-ips')].version").value("2.0.0"))
+                .andExpect(jsonPath("$.profiles[?(@.name=='ch.fhir.ig.ch-emr')].version").value("1.0.0-ballot"));
+    }
+
+    @Test
+    void sendsNoCorsHeadersByDefault() throws Exception {
+        mvc.perform(get("/api/packages").header("Origin", "http://localhost:5173"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 }

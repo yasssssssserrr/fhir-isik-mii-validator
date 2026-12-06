@@ -1,3 +1,8 @@
+132b7f6e38fc4014d6f6eb4a13b7f2a79cd8218af1539ec84ca3dd6c683b3f91 *ch.fhir.ig.ch-core-7.0.0-ballot.tgz
+acfc1d5deb390468129bbbacf350b1a9760758783b224c3aececd7c6e0da0a68 *ch.fhir.ig.ch-emed-6.0.0.tgz
+8b0ebd5973b340617dc2714cd5e12401de7fd6d26d22779fe7e58fabf806f936 *ch.fhir.ig.ch-emr-1.0.0-ballot.tgz
+cc8d5f5611a3b924bc91f2516622f4d43f10f8c7e949c4957a9c98696c077422 *ch.fhir.ig.ch-ips-2.0.0.tgz
+756df13f6d9ee9bb15ef66e9cfe861fe36a897e19dc4dc1a5122f1490a1bf072 *ch.fhir.ig.ch-term-3.4.0.tgz
 e0f4c05f0750afeac24e6283f98dc7711fb4d3f1f352ac1b7c88f65c1a531784 *de.basisprofil.r4-1.6.0.tgz
 eeaac78ee4be6231c9632006bf91f2f3844f6decc14a181ba80e0c6262628574 *de.fhir.medication-1.0.7.tgz
 dc4850239599565b67f75a1daf3ee242f288f991d38b8e65c5edeb5299ee9b92 *de.gematik.isik-6.0.0.tgz
@@ -14,3 +19,4 @@ d785be8474c7ec7988e32e326430d9ca4aeb2cac4a1f195022e4d6f7dc5c5291 *hl7.fhir.uv.sd
 083c7b36df03d26aedabaddd1feaee14771e8b62214844244c5db2a83c1343ea *hl7.fhir.uv.subscriptions-backport.r4-1.1.0.tgz
 7ee6f04d78ced803dd567559a0d178bafbd2d3b71db61bbbf6b15c796a1a664d *hl7.fhir.uv.xver-r5.r4-0.1.0.tgz
 f8c33fd30f8daf78f7496540a841e3fd20585279c0e785fb97394e44d6f24fee *hl7.terminology.r4-7.2.0.tgz
+d803d12f3b51940ae44f8a72372918cc409052e072d7e22bc968de58e301a34c *ihe.formatcode.fhir-1.4.0.tgz

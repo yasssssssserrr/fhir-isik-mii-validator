@@ -40,10 +40,14 @@ flowchart LR
 | ISiK | `de.gematik.isik` | 6.0.0 | gematik's "Stufe 6" release, marked Latest on [gematik/spec-ISiK-Basismodul](https://github.com/gematik/spec-ISiK-Basismodul/releases) (2026-07-01) and the registry's `latest` dist-tag. It bundles all ISiK modules (178 StructureDefinitions). Stufe 5 still receives technical corrections (5.2.0); this project targets Stufe 6. |
 | MII | `de.medizininformatikinitiative.kerndatensatz.base` | 2026.0.1 | Person, Fall, Diagnose, Prozedur. Latest non-ballot release (2026-07-22); `2027.0.0-ballot` is deliberately not used. |
 | MII | `de.medizininformatikinitiative.kerndatensatz.laborbefund` | 2026.0.3 | Laboratory module, `latest` on the registry. |
+| CH IPS | `ch.fhir.ig.ch-ips` | 2.0.0 | Swiss International Patient Summary, `latest` on the registry. |
+| CH EMR | `ch.fhir.ig.ch-emr` | 1.0.0-ballot | The only published version: an STU1 ballot that runs to the end of 2026, so its profiles may still change. |
 
-The dependencies are the transitive closure of those three `package.json` files, taken from the registry (full list in `FhirPackages.java`). Where packages ask for different versions of the same dependency (for example `de.basisprofil.r4` 1.5.4 and 1.6.0), the version the ISiK package pins wins. `hl7.fhir.r4.core` is not vendored because HAPI ships it. `hl7.fhir.r4.examples` and the SMART/IPA packages are skipped; nothing validated here references them.
+The Swiss packages bring `ch.fhir.ig.ch-core` 7.0.0-ballot, `ch.fhir.ig.ch-term` 3.4.0, `ch.fhir.ig.ch-emed` 6.0.0 and `ihe.formatcode.fhir` 1.4.0. CH IPS and CH EMED declare CH Core 6.0.0 while CH EMR declares 7.0.0-ballot; both use the same canonical URLs, so only one can be loaded. The newest (7.0.0-ballot) is used, and the CH IPS and CH EMR examples validate cleanly against it (see the conformance test).
 
-**All packages are loaded with `NpmPackageValidationSupport.loadPackageFromClasspath`.** HAPI does not resolve package dependencies, so dependencies load first and the three profile packages last. `SnapshotGeneratingValidationSupport` builds snapshots for the differential-only profiles. `hl7.fhir.uv.xver-r5.r4` is needed because ISiK Encounter and Schedule profiles use cross-version extensions; without it their snapshots fail to generate. Only its StructureDefinitions are loaded: the package also ships R5 ValueSets and CodeSystems under the R4 canonical URLs, and loading them made valid `MedicationStatement.status = active` and Questionnaire item type `choice` fail. The conformance test below found that.
+The dependencies are the transitive closure of the `package.json` files of the profile packages, taken from the registry (full list in `FhirPackages.java`). Where packages ask for different versions of the same dependency (for example `de.basisprofil.r4` 1.5.4 and 1.6.0), the version the ISiK package pins wins. `hl7.fhir.r4.core` is not vendored because HAPI ships it. `hl7.fhir.r4.examples` and the SMART/IPA packages are skipped; nothing validated here references them.
+
+**All packages are loaded with `NpmPackageValidationSupport.loadPackageFromClasspath`.** HAPI does not resolve package dependencies, so dependencies load first and the profile packages last. `SnapshotGeneratingValidationSupport` builds snapshots for the differential-only profiles. `hl7.fhir.uv.xver-r5.r4` is needed because ISiK Encounter and Schedule profiles use cross-version extensions; without it their snapshots fail to generate. Only its StructureDefinitions are loaded: the package also ships R5 ValueSets and CodeSystems under the R4 canonical URLs, and loading them made valid `MedicationStatement.status = active` and Questionnaire item type `choice` fail. The conformance test below found that.
 
 **The raw JSON goes to the validator, not a parsed HAPI model.** Parsing first would reject a wrong code (`gender: "weiblich"`) before validation. Sending the string lets the validator report it as an issue with a path. Jackson reads only `resourceType`, `id` and `meta.profile` for the report header and rejects input that is not a JSON object with a `resourceType` (HTTP 400).
 
@@ -53,7 +57,11 @@ The dependencies are the transitive closure of those three `package.json` files,
 
 **Unavailable terminology downgrades an error to a warning.** When a code system is not bundled (LOINC, SNOMED CT, EDQM, ISO 11073, IHE format codes, ICD-10-GM, OPS), HAPI reports an error even for a correct code. That says nothing about the resource, so `ProfileValidator` reports it as a warning prefixed `Terminology not checked:`. The match is a fixed list of messages and system URLs, covered by the conformance test. Real binding errors against bundled systems stay errors.
 
-**The conformance test is the main check.** `ConformanceTest` validates all 307 example resources inside the three profile packages against the profiles they declare and requires zero errors. 13 declare no profile and are skipped. Three ISiK pupil-reaction Observations are skipped with a stated reason: their slice is chosen by a LOINC value set, which cannot be evaluated offline.
+**The conformance test is the main check.** `ConformanceTest` validates all 437 example resources inside the five profile packages against the profiles they declare and requires zero errors. 45 are skipped, each with a stated reason: 13 declare no profile; 3 ISiK pupil-reaction Observations pick their slice with a LOINC value set, which cannot be evaluated offline; 29 Swiss examples write `Quantity.system` as `http://snomed.info/sct|<edition>`, and the closed dosage slices of CH EMR (`conformsTo ch-emed-dosage`) do not match that form (with the plain system URL the same example matches; checked by hand). Two allowances are in the test itself: Swiss standalone resources may have "Bundled or contained reference not found" errors, because the profiles want references to resolve inside a Bundle and the targets are in other example files.
+
+**CORS is off unless asked for.** `validator.cors.allowed-origins` (environment `VALIDATOR_CORS_ALLOWED_ORIGINS`, comma separated) opens `/api/**` for GET and POST to those origins, so a browser app on another origin can call the validator. With the default, no CORS headers are sent.
+
+**Memory is a real requirement.** The packages are held in memory: about 1.5 GB of Java heap is needed (1 GB fails). The Docker image therefore starts the JVM with `-XX:MaxRAMPercentage=75`. In tests, `ConformanceTest` and `ProfileValidatorTest` share one validator (`SharedValidator`), because each one is large.
 
 **Bundles need no extra validation step, only a readable report.** HAPI already validates each entry of a Bundle against the entry's own `meta.profile`. The report adds the missing part: each issue carries the `entry` index parsed from its location (`Bundle.entry[i]`), and `entries` lists every entry with its resource type, id, profiles and its own verdict. The Bundle is `valid` only if no entry has an error.
 
@@ -73,6 +81,7 @@ The dependencies are the transitive closure of those three `package.json` files,
 src/main/java/de/ibourk/validator/
   ValidatorApplication      Spring Boot entry point
   ValidationController      POST /api/validate, GET /api/packages
+  CorsConfig                optional cross-origin access to /api
   Cli                       the `validate` command line mode
   JunitXml, SarifJson,      its report formats
   MarkdownSummary

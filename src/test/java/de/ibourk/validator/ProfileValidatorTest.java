@@ -18,7 +18,7 @@ class ProfileValidatorTest {
 
     @BeforeAll
     static void load() throws IOException {
-        validator = new ProfileValidator();
+        validator = SharedValidator.get();
     }
 
     static String sample(String name) throws IOException {
@@ -124,6 +124,29 @@ class ProfileValidatorTest {
         assertThat(report.issues().stream().filter(i -> i.severity().equals("error")))
                 .isNotEmpty()
                 .allSatisfy(i -> assertThat(i.entry()).isEqualTo(1));
+    }
+
+    @Test
+    void swissIpsDocumentBundleIsValidAndListsEveryEntry() throws IOException {
+        Report report = validator.validate(sample("ch-ips-bundle-valid.json"), List.of());
+
+        assertThat(report.valid()).isTrue();
+        assertThat(report.profiles()).containsExactly("http://fhir.ch/ig/ch-ips/StructureDefinition/ch-ips-document");
+        assertThat(report.entries()).hasSize(11).allSatisfy(e -> assertThat(e.valid()).isTrue());
+    }
+
+    @Test
+    void swissIpsDocumentBundleNamesTheEntryThatFails() throws IOException {
+        Report report = validator.validate(sample("ch-ips-bundle-invalid.json"), List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.entries().stream().filter(e -> !e.valid()).map(Report.Entry::index)).containsExactly(10);
+        assertThat(report.entries().get(10).resourceType()).isEqualTo("Procedure");
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.entry()).isEqualTo(10);
+            assertThat(i.message()).contains("Procedure.status: minimum required = 1");
+        });
     }
 
     @Test
