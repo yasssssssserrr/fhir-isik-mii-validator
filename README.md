@@ -14,6 +14,14 @@ Validates FHIR R4 resources against the German **ISiK** (gematik, Stufe 6) and *
 
 CH EMR is an STU1 ballot that runs until the end of 2026, so its profiles may still change. The Swiss packages depend on CH Core 7.0.0-ballot, CH Term 3.4.0 and CH EMED 6.0.0, which are bundled too.
 
+A German ISiK Patient without an identifier, as the report UI shows it:
+
+![Report for an ISiK Patient that is not valid: three errors, each with its path and the profile that raised it](docs/img/report-invalid-patient.png)
+
+A Swiss CH IPS document Bundle: every entry gets its own verdict, so the failing one is easy to find.
+
+![Report for a CH IPS Bundle with eleven entries; entry 10, a Procedure, is not valid because Procedure.status is missing](docs/img/report-bundle-entries.png)
+
 Design, package choices and limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run
@@ -28,7 +36,7 @@ Needs Java 17, or Docker.
 docker compose up --build
 ```
 
-Open <http://localhost:8080> for the report UI. Startup takes several seconds while the packages load. All packages are held in memory, so the app needs about 1.5 GB of Java heap (about 2 GB of RAM); the Docker image sizes its heap from the container's memory.
+Open <http://localhost:8080> for the report UI; `/?sample=bundle-mixed.json&run=1` opens a sample and validates it right away. Startup takes several seconds while the packages load. All packages are held in memory, so the app needs about 1.5 GB of Java heap (about 2 GB of RAM); the Docker image sizes its heap from the container's memory.
 
 To let a browser app on another origin call the API, set `VALIDATOR_CORS_ALLOWED_ORIGINS` (comma separated, for example `http://localhost:5173`). It is off by default and applies to `/api/**` for GET and POST.
 
@@ -114,7 +122,7 @@ Beyond those, `ConformanceTest` validates all 437 example resources that the ISi
 
 ## Limits
 
-LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled (BfArM's packages are only available under its own download terms), so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. The one exception is ICD-10-GM: codes in the `http://fhir.de/CodeSystem/bfarm/icd-10-gm` system are checked for syntax only (for example `E11.9`, not `E119`), so a typo is an error but a well-formed code that does not exist passes. This is a fast first check, not a replacement for the official conformance test suites.
+LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled (BfArM's packages are only available under its own download terms), so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. How a code is written is still checked, without the terminology: ICD-10-GM and OPS codes by their format (`E11.9`, not `E119`; `5-470.11`, not `5470.11`), and numeric LOINC codes by their check digit (`2339-0` is right, `2339-1` is not). A typo is an error, but a well-formed code that does not exist passes. This is a fast first check, not a replacement for the official conformance test suites.
 
 ## Tests
 

@@ -45,7 +45,7 @@
 <body>
 <main>
   <h1>ISiK / MII FHIR validator</h1>
-  <p class="lede">Checks a FHIR R4 resource against the gematik ISiK and Medizininformatik-Initiative profiles it declares in <code>meta.profile</code>, or against one you choose. Use synthetic data only.</p>
+  <p class="lede">Checks a FHIR R4 resource against the gematik ISiK, Medizininformatik-Initiative and Swiss CH IPS / CH EMR profiles it declares in <code>meta.profile</code>, or against one you choose. Use synthetic data only.</p>
 
   <div class="bar">
     <div>
@@ -166,7 +166,10 @@ $("run").addEventListener("click", validate);
 fetch("api/packages").then((r) => r.json()).then((p) => {
   $("packages").textContent = "Profiles: " + p.profiles.map((x) => x.name + " " + x.version).join(" · ");
 });
-loadSample();
+// ?sample=<file>&run=1 opens a sample and validates it, so a report can be linked to
+const query = new URLSearchParams(location.search);
+if ([...$("sample").options].some((o) => o.value === query.get("sample"))) $("sample").value = query.get("sample");
+loadSample().then(() => { if (query.has("run")) validate(); });
 </script>
 </body>
 </html>
