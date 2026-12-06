@@ -135,6 +135,10 @@ LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled (BfArM's packages are only a
 
 CI runs this on Java 17 and then starts the Docker image and checks that a valid and an invalid resource get the right verdict.
 
+## Related projects
+
+The validator can check external codes against a terminology server such as [fhir-terminology-service](https://github.com/yasssssssserrr/fhir-terminology-service) (`--tx-server`; not yet tried together), and [ch-ips-viewer](https://github.com/yasssssssserrr/ch-ips-viewer) can send a Bundle to a running validator. See [how the projects relate](https://github.com/yasssssssserrr/yasssssssserrr#how-the-projects-relate).
+
 ## Licenses
 
 Code: MIT, see [LICENSE](LICENSE). The bundled FHIR packages keep the licenses their publishers declare in each package (ISiK: gematik; MII modules: CC-BY-4.0; HL7 and other packages: see their `package.json`). Checksums are in [docs/package-checksums.txt](docs/package-checksums.txt).
