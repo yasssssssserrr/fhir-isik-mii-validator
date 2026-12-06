@@ -48,6 +48,11 @@ public class ValidationController {
         return catalog.list();
     }
 
+    @ExceptionHandler(TerminologyServerException.class)
+    ResponseEntity<Map<String, String>> terminologyServer(TerminologyServerException e) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", e.getMessage()));
+    }
+
     @ExceptionHandler(InvalidInputException.class)
     ResponseEntity<Map<String, String>> invalidInput(InvalidInputException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", e.getMessage()));

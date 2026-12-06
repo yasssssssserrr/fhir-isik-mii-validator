@@ -61,6 +61,8 @@ The dependencies are the transitive closure of the `package.json` files of the p
 
 **CORS is off unless asked for.** `validator.cors.allowed-origins` (environment `VALIDATOR_CORS_ALLOWED_ORIGINS`, comma separated) opens `/api/**` for GET and POST to those origins, so a browser app on another origin can call the validator. With the default, no CORS headers are sent.
 
+**The terminology server is opt-in and goes last.** `validator.tx-server` (environment `VALIDATOR_TX_SERVER`, CLI `--tx-server`) adds HAPI's `RemoteTerminologyServiceValidationSupport` at the end of the support chain, so the bundled packages still answer for what they define and only unknown code systems and value sets are sent out. With a server set, the "Terminology not checked" downgrade is off, since the server's answers are real findings; a server failure raises `TerminologyServerException` (HTTP 502) instead of a verdict. It needs `hapi-fhir-client`, the only reason that dependency is in the pom. The syntax checks of `CodeSyntax` run either way.
+
 **Memory is a real requirement.** The packages are held in memory: about 1.5 GB of Java heap is needed (1 GB fails). The Docker image therefore starts the JVM with `-XX:MaxRAMPercentage=75`. In tests, `ConformanceTest` and `ProfileValidatorTest` share one validator (`SharedValidator`), because each one is large.
 
 **Bundles need no extra validation step, only a readable report.** HAPI already validates each entry of a Bundle against the entry's own `meta.profile`. The report adds the missing part: each issue carries the `entry` index parsed from its location (`Bundle.entry[i]`), and `entries` lists every entry with its resource type, id, profiles and its own verdict. The Bundle is `valid` only if no entry has an error.

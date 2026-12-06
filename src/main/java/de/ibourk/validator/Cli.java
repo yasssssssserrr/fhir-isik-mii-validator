@@ -24,7 +24,7 @@ public final class Cli {
 
     private static final String USAGE_TEXT =
             "usage: validate <file-or-folder>... [--profile <canonical-url>]... [--junit <report.xml>] "
-                    + "[--sarif <report.sarif>] [--markdown <summary.md>]";
+                    + "[--sarif <report.sarif>] [--markdown <summary.md>] [--tx-server <url>]";
 
     /** One file's outcome: a report, or the reason the file could not be validated at all. */
     record Outcome(Path file, Report report, String problem) {
@@ -47,8 +47,15 @@ public final class Cli {
         Path junit = null;
         Path sarif = null;
         Path markdown = null;
+        String txServer = System.getenv("VALIDATOR_TX_SERVER");
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
+                case "--tx-server" -> {
+                    if (++i == args.length) {
+                        return usage(err, "--tx-server needs a value");
+                    }
+                    txServer = args[i];
+                }
                 case "--profile" -> {
                     if (++i == args.length) {
                         return usage(err, "--profile needs a value");
@@ -88,7 +95,7 @@ public final class Cli {
 
         ProfileValidator validator;
         try {
-            validator = provided != null ? provided : new ProfileValidator();
+            validator = provided != null ? provided : new ProfileValidator(txServer);
         } catch (IOException e) {
             err.println("cannot load the profile packages: " + e.getMessage());
             return USAGE;
@@ -142,7 +149,7 @@ public final class Cli {
     private static Outcome validate(ProfileValidator validator, Path file, List<String> profiles) {
         try {
             return new Outcome(file, validator.validate(Files.readString(file, StandardCharsets.UTF_8), profiles), null);
-        } catch (InvalidInputException | IOException e) {
+        } catch (InvalidInputException | TerminologyServerException | IOException e) {
             return new Outcome(file, null, e.getMessage());
         }
     }

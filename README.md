@@ -38,6 +38,8 @@ docker compose up --build
 
 Open <http://localhost:8080> for the report UI: paste a resource, drop a `.json` file on the box or open one, optionally pick a profile from the list of bundled ones, and validate. Clicking an issue's path selects its line in the resource, and the report can be downloaded as JSON. `/?sample=bundle-mixed.json&run=1` opens a sample and validates it right away. Startup takes several seconds while the packages load. All packages are held in memory, so the app needs about 1.5 GB of Java heap (about 2 GB of RAM); the Docker image sizes its heap from the container's memory.
 
+To check codes in LOINC, SNOMED CT and the like against a real terminology server, set `VALIDATOR_TX_SERVER` to its base URL (CLI: `--tx-server <url>`). It is off by default, because the codes in your resources are sent to that server; use one you are allowed to send data to. What the bundled packages define is still answered locally, only the rest goes to the server, and "terminology not checked" warnings are no longer produced. If the server cannot be reached or refuses, nothing is validated: the API answers HTTP 502 and the CLI reports the file as failed. This has been tested against a stub server only (the public tx.fhir.org answers 401 at the moment).
+
 To let a browser app on another origin call the API, set `VALIDATOR_CORS_ALLOWED_ORIGINS` (comma separated, for example `http://localhost:5173`). It is off by default and applies to `/api/**` for GET and POST.
 
 ## Use the API
@@ -94,6 +96,7 @@ PASS samples/isik-patient-valid.json (0 errors, 1 warnings)
 |---|---|
 | `--junit <file>` | JUnit XML, one test case per file |
 | `--sarif <file>` | SARIF 2.1.0 for GitHub Code Scanning: errors and warnings with file, line and profile; information and "terminology not checked" warnings are left out |
+| `--tx-server <url>` | Check external code systems against this terminology server (see Run); also read from `VALIDATOR_TX_SERVER` |
 | `--markdown <file>` | A summary table plus a collapsible list of errors per failing file, for `$GITHUB_STEP_SUMMARY` or a PR comment |
 
 ### In GitHub Actions

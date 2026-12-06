@@ -22,11 +22,14 @@ import org.hl7.fhir.common.hapi.validation.support.CommonCodeSystemsTerminologyS
 import org.hl7.fhir.common.hapi.validation.support.InMemoryTerminologyServerValidationSupport;
 import org.hl7.fhir.common.hapi.validation.support.NpmPackageValidationSupport;
 import org.hl7.fhir.common.hapi.validation.support.PrePopulatedValidationSupport;
+import org.hl7.fhir.common.hapi.validation.support.RemoteTerminologyServiceValidationSupport;
 import org.hl7.fhir.r4.model.StructureDefinition;
 import org.hl7.fhir.utilities.npm.NpmPackage;
 import org.hl7.fhir.common.hapi.validation.support.SnapshotGeneratingValidationSupport;
 import org.hl7.fhir.common.hapi.validation.support.ValidationSupportChain;
 import org.hl7.fhir.common.hapi.validation.validator.FhirInstanceValidator;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /** Validates FHIR R4 JSON against the ISiK and MII profiles with the HAPI FHIR instance validator. */
@@ -53,8 +56,18 @@ public class ProfileValidator {
     private final FhirContext context = FhirContext.forR4Cached();
     private final IValidationSupport support;
     private final FhirValidator validator;
+    private final boolean remoteTerminology;
 
     public ProfileValidator() throws IOException {
+        this("");
+    }
+
+    /**
+     * @param txServerUrl base URL of a FHIR terminology server (for example https://tx.fhir.org/r4); blank keeps the
+     *                    validator offline. Codes are sent to that server, so it is opt-in.
+     */
+    @Autowired
+    public ProfileValidator(@Value("${validator.tx-server:}") String txServerUrl) throws IOException {
         var npm = new NpmPackageValidationSupport(context);
         for (var pkg : FhirPackages.DEPENDENCIES) {
             npm.loadPackageFromClasspath(pkg.resource());
@@ -62,13 +75,21 @@ public class ProfileValidator {
         for (var pkg : FhirPackages.PROFILE_PACKAGES) {
             npm.loadPackageFromClasspath(pkg.resource());
         }
-        support = new CachingValidationSupport(new ValidationSupportChain(
+        remoteTerminology = txServerUrl != null && !txServerUrl.isBlank();
+        var chain = new ValidationSupportChain(
                 npm,
                 extensionDefinitionsOf(FhirPackages.XVER),
                 new DefaultProfileValidationSupport(context),
                 new CommonCodeSystemsTerminologyService(context),
                 new InMemoryTerminologyServerValidationSupport(context),
-                new SnapshotGeneratingValidationSupport(context)));
+                new SnapshotGeneratingValidationSupport(context));
+        if (remoteTerminology) {
+            // last: what the bundled packages know is answered locally, only the rest goes to the server
+            var remote = new RemoteTerminologyServiceValidationSupport(context);
+            remote.setBaseUrl(txServerUrl.strip());
+            chain.addValidationSupport(remote);
+        }
+        support = new CachingValidationSupport(chain);
         validator = context.newValidator().registerValidatorModule(new FhirInstanceValidator(support));
     }
 
@@ -114,9 +135,17 @@ public class ProfileValidator {
         }
         var options = new ValidationOptions();
         profiles.forEach(options::addProfile);
-        ValidationResult result = validator.validateWithResult(json, options);
+        ValidationResult result;
+        try {
+            result = validator.validateWithResult(json, options);
+        } catch (RuntimeException e) {
+            if (!remoteTerminology) {
+                throw e;
+            }
+            throw new TerminologyServerException("Terminology server failed: " + e.getMessage(), e);
+        }
 
-        var issues = new ArrayList<>(result.getMessages().stream().map(ProfileValidator::toIssue).toList());
+        var issues = new ArrayList<>(result.getMessages().stream().map(this::toIssue).toList());
         checkCodeSyntax(root, root.path("resourceType").asString(), issues);
         List<String> applied = profiles;
         if (applied.isEmpty()) {
@@ -173,10 +202,10 @@ public class ProfileValidator {
         return entries;
     }
 
-    private static Report.Issue toIssue(SingleValidationMessage m) {
+    private Report.Issue toIssue(SingleValidationMessage m) {
         String severity = m.getSeverity().getCode();
         String message = m.getMessage();
-        if (severity.equals("error") && TERMINOLOGY_NOT_CHECKED.matcher(message).find()) {
+        if (!remoteTerminology && severity.equals("error") && TERMINOLOGY_NOT_CHECKED.matcher(message).find()) {
             severity = "warning";
             message = TERMINOLOGY_NOT_CHECKED_PREFIX + message;
         }
