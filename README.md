@@ -36,7 +36,7 @@ Needs Java 17, or Docker.
 docker compose up --build
 ```
 
-Open <http://localhost:8080> for the report UI; `/?sample=bundle-mixed.json&run=1` opens a sample and validates it right away. Startup takes several seconds while the packages load. All packages are held in memory, so the app needs about 1.5 GB of Java heap (about 2 GB of RAM); the Docker image sizes its heap from the container's memory.
+Open <http://localhost:8080> for the report UI: paste a resource, drop a `.json` file on the box or open one, optionally pick a profile from the list of bundled ones, and validate. Clicking an issue's path selects its line in the resource, and the report can be downloaded as JSON. `/?sample=bundle-mixed.json&run=1` opens a sample and validates it right away. Startup takes several seconds while the packages load. All packages are held in memory, so the app needs about 1.5 GB of Java heap (about 2 GB of RAM); the Docker image sizes its heap from the container's memory.
 
 To let a browser app on another origin call the API, set `VALIDATOR_CORS_ALLOWED_ORIGINS` (comma separated, for example `http://localhost:5173`). It is off by default and applies to `/api/**` for GET and POST.
 
@@ -71,7 +71,7 @@ Sample report (shortened):
 
 For a Bundle, each entry is validated against the profiles it declares; `entries` lists every entry with its own verdict and each issue carries its `entry` index. The Bundle is valid only if every entry is.
 
-`valid` is false when there is at least one error. A failing validation is still HTTP 200; HTTP 400 means the request could not be validated (not JSON, no `resourceType`, unknown `profile`). `GET /api/packages` lists the pinned packages.
+`valid` is false when there is at least one error. A failing validation is still HTTP 200; HTTP 400 means the request could not be validated (not JSON, no `resourceType`, unknown `profile`). `GET /api/packages` lists the pinned packages, and `GET /api/profiles` the resource profiles they define (`url`, `name`, `type`, `pkg`); any `url` works as a `profile` parameter.
 
 ## Command line
 

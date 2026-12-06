@@ -58,6 +58,16 @@ class ValidationControllerTest {
     }
 
     @Test
+    void profilesListsTheResourceProfilesOfEveryPackage() throws Exception {
+        mvc.perform(get("/api/profiles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.url=='https://gematik.de/fhir/isik/StructureDefinition/ISiKPatient')].pkg")
+                        .value("de.gematik.isik"))
+                .andExpect(jsonPath("$[?(@.url=='http://fhir.ch/ig/ch-ips/StructureDefinition/ch-ips-document')].type")
+                        .value("Bundle"));
+    }
+
+    @Test
     void sendsNoCorsHeadersByDefault() throws Exception {
         mvc.perform(get("/api/packages").header("Origin", "http://localhost:5173"))
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));

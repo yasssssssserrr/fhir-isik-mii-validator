@@ -40,6 +40,10 @@
   li .msg { margin: .125rem 0; overflow-wrap: anywhere; }
   li .from { font-size: .8125rem; color: var(--muted); font-family: var(--mono); overflow-wrap: anywhere; }
   .failure { color: var(--error); margin-top: 1.5rem; }
+  textarea.dragging { outline: 3px dashed var(--info); outline-offset: 2px; }
+  button.secondary { background: var(--field); color: var(--ink); }
+  .verdict button.secondary { margin-left: auto; }
+  button.jump { padding: 0; border: 0; background: none; color: var(--ink); font: .875rem var(--mono); text-align: left; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -65,18 +69,15 @@
     </div>
     <div>
       <label for="profile">Profile (optional canonical URL)</label>
-      <input id="profile" list="profiles" size="52" placeholder="from meta.profile">
-      <datalist id="profiles">
-        <option value="https://gematik.de/fhir/isik/StructureDefinition/ISiKPatient">
-        <option value="https://gematik.de/fhir/isik/StructureDefinition/ISiKDiagnose">
-        <option value="https://www.medizininformatik-initiative.de/fhir/core/modul-person/StructureDefinition/Patient">
-        <option value="https://www.medizininformatik-initiative.de/fhir/core/modul-labor/StructureDefinition/ObservationLab">
-      </datalist>
+      <input id="profile" list="profiles" size="44" placeholder="from meta.profile">
+      <datalist id="profiles"></datalist>
     </div>
+    <button id="open" class="secondary" type="button">Open file</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
     <button id="run" type="button">Validate</button>
   </div>
 
-  <label for="input">FHIR resource (JSON)</label>
+  <label for="input" id="input-label">FHIR resource (JSON): paste it, or drop or open a file</label>
   <textarea id="input" spellcheck="false"></textarea>
   <p class="packages" id="packages"></p>
 
@@ -87,8 +88,11 @@ const $ = (id) => document.getElementById(id);
 const GROUPS = [["fatal", "Fatal", "fatal"], ["error", "Errors", "error"], ["warning", "Warnings", "warning"], ["information", "Information", "information"]];
 const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
+const INPUT_LABEL = $("input-label").textContent;
+
 async function loadSample() {
   $("input").value = await (await fetch("samples/" + $("sample").value)).text();
+  $("input-label").textContent = INPUT_LABEL;
   $("report").replaceChildren();
 }
 
@@ -99,6 +103,33 @@ function el(tag, className, text) {
   return e;
 }
 
+// selects the reported line in the resource, which is exactly the text the validator was given
+function showLine(n) {
+  const box = $("input");
+  const lines = box.value.split("\n");
+  const start = lines.slice(0, n - 1).reduce((sum, line) => sum + line.length + 1, 0);
+  box.focus();
+  box.setSelectionRange(start, start + (lines[n - 1] || "").length);
+  box.scrollTop = Math.max(0, (n - 1) * parseFloat(getComputedStyle(box).lineHeight) - box.clientHeight / 2);
+  box.scrollIntoView({ block: "nearest" });
+}
+
+function download(report) {
+  const link = el("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
+  link.download = "validation-report-" + (report.resourceId || report.resourceType) + ".json";
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+async function openFile(file) {
+  if (!file) return;
+  $("input").value = await file.text();
+  $("sample").selectedIndex = -1;
+  $("input-label").textContent = "FHIR resource (JSON): " + file.name;
+  $("report").replaceChildren();
+}
+
 function render(report) {
   const root = $("report");
   const verdict = el("div", "verdict");
@@ -106,6 +137,10 @@ function render(report) {
   verdict.append(el("span", "", report.resourceType + (report.resourceId ? "/" + report.resourceId : "")));
   const counts = GROUPS.filter(([k]) => report.counts[k]).map(([k, , word]) => k === "information" ? report.counts[k] + " information" : plural(report.counts[k], word));
   verdict.append(el("span", "", counts.join(", ") || "no findings"));
+  const save = el("button", "secondary", "Download report (JSON)");
+  save.type = "button";
+  save.addEventListener("click", () => download(report));
+  verdict.append(save);
   root.replaceChildren(verdict);
   root.append(el("p", "meta", "Validated against: " + (report.profiles.join(", ") || "base resource only")));
 
@@ -133,7 +168,15 @@ function render(report) {
     const list = el("ol");
     for (const i of issues) {
       const item = el("li");
-      item.append(el("div", "path", i.path + (i.line > 1 ? " (line " + i.line + ")" : "")));
+      if (i.line > 1) {
+        const jump = el("button", "jump", i.path + " (line " + i.line + ")");
+        jump.type = "button";
+        jump.title = "Show line " + i.line + " in the resource";
+        jump.addEventListener("click", () => showLine(i.line));
+        item.append(jump);
+      } else {
+        item.append(el("div", "path", i.path));
+      }
       item.append(el("div", "msg", i.message));
       if (i.profile) item.append(el("div", "from", "from " + i.profile));
       list.append(item);
@@ -163,6 +206,23 @@ async function validate() {
 
 $("sample").addEventListener("change", loadSample);
 $("run").addEventListener("click", validate);
+$("open").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => openFile(e.target.files[0]));
+const hasFiles = (e) => [...e.dataTransfer.types].includes("Files");
+$("input").addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); e.target.classList.add("dragging"); } });
+$("input").addEventListener("dragleave", (e) => e.target.classList.remove("dragging"));
+$("input").addEventListener("drop", (e) => {
+  e.target.classList.remove("dragging");
+  if (hasFiles(e)) { e.preventDefault(); openFile(e.dataTransfer.files[0]); }
+});
+fetch("api/profiles").then((r) => r.json()).then((list) => {
+  for (const p of list) {
+    const option = el("option");
+    option.value = p.url;
+    option.label = p.name + " (" + p.pkg + ")";
+    $("profiles").append(option);
+  }
+});
 fetch("api/packages").then((r) => r.json()).then((p) => {
   $("packages").textContent = "Profiles: " + p.profiles.map((x) => x.name + " " + x.version).join(" · ");
 });

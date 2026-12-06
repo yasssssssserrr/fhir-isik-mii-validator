@@ -80,7 +80,8 @@ The dependencies are the transitive closure of the `package.json` files of the p
 ```
 src/main/java/de/ibourk/validator/
   ValidatorApplication      Spring Boot entry point
-  ValidationController      POST /api/validate, GET /api/packages
+  ValidationController      POST /api/validate, GET /api/packages, GET /api/profiles
+  ProfileCatalog            the resource profiles of the bundled packages, for the UI's profile list
   CorsConfig                optional cross-origin access to /api
   CodeSyntax                ICD-10-GM / OPS format and LOINC check-digit checks
   Cli                       the `validate` command line mode

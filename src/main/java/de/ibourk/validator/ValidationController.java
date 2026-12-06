@@ -1,5 +1,6 @@
 package de.ibourk.validator;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -17,9 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ValidationController {
 
     private final ProfileValidator validator;
+    private final ProfileCatalog catalog;
 
-    public ValidationController(ProfileValidator validator) {
+    public ValidationController(ProfileValidator validator, ProfileCatalog catalog) {
         this.validator = validator;
+        this.catalog = catalog;
     }
 
     /**
@@ -37,6 +40,12 @@ public class ValidationController {
     @GetMapping("/packages")
     public Map<String, List<FhirPackages.Pkg>> packages() {
         return Map.of("profiles", FhirPackages.PROFILE_PACKAGES, "dependencies", FhirPackages.DEPENDENCIES);
+    }
+
+    /** The resource profiles of the bundled packages; any of their {@code url} values works as a {@code profile}. */
+    @GetMapping("/profiles")
+    public List<ProfileCatalog.Entry> profiles() throws IOException {
+        return catalog.list();
     }
 
     @ExceptionHandler(InvalidInputException.class)
