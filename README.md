@@ -78,7 +78,7 @@ For a Bundle, each entry is validated against the profiles it declares; `entries
 For CI pipelines. Validates files and folders (searched recursively) and sets the exit code: 0 all valid, 1 at least one invalid, 2 unusable arguments.
 
 ```powershell
-java -jar target/fhir-isik-mii-validator-0.1.0.jar validate path/to/resources --junit report.xml
+java -jar target/fhir-isik-mii-validator-1.0.0.jar validate path/to/resources --junit report.xml
 ```
 
 ```text
@@ -101,7 +101,7 @@ PASS samples/isik-patient-valid.json (0 errors, 1 warnings)
 Annotate pull requests and show a summary (validates the FHIR files under `fhir/`; build the jar with `./mvnw -DskipTests package`):
 
 ```yaml
-- run: java -jar target/fhir-isik-mii-validator-0.1.0.jar validate fhir --sarif fhir.sarif --markdown summary.md
+- run: java -jar target/fhir-isik-mii-validator-1.0.0.jar validate fhir --sarif fhir.sarif --markdown summary.md
 - run: cat summary.md >> "$GITHUB_STEP_SUMMARY"
   if: ${{ !cancelled() }}
 - uses: github/codeql-action/upload-sarif@v4

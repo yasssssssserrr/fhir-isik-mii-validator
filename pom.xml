@@ -13,7 +13,7 @@
 
     <groupId>de.ibourk</groupId>
     <artifactId>fhir-isik-mii-validator</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <name>ISiK / MII FHIR Validator</name>
     <description>Validates FHIR R4 resources against the gematik ISiK and MII Kerndatensatz profiles</description>
 
