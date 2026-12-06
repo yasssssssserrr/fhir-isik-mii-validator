@@ -1,10 +1,10 @@
-FROM eclipse-temurin:17-jdk-noble AS build
+FROM eclipse-temurin:24-jdk-noble AS build
 WORKDIR /src
 COPY . .
 # the tests run in CI
 RUN ./mvnw -B -q package -DskipTests
 
-FROM eclipse-temurin:17-jre-noble
+FROM eclipse-temurin:24-jre-noble
 LABEL org.opencontainers.image.source="https://github.com/yasssssssserrr/fhir-isik-mii-validator" \
       org.opencontainers.image.licenses="MIT"
 RUN useradd --system validator
