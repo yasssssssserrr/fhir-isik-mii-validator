@@ -84,7 +84,7 @@ Beyond those, `ConformanceTest` validates all 307 example resources that the ISi
 
 ## Limits
 
-LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled (BfArM's packages are only available under its own download terms), so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. This is a fast first check, not a replacement for the official conformance test suites.
+LOINC, SNOMED CT, ICD-10-GM and OPS are not bundled (BfArM's packages are only available under its own download terms), so findings caused by their absence are reported as warnings ("Terminology not checked: ...") rather than errors, and the codes are not verified. The one exception is ICD-10-GM: codes in the `http://fhir.de/CodeSystem/bfarm/icd-10-gm` system are checked for syntax only (for example `E11.9`, not `E119`), so a typo is an error but a well-formed code that does not exist passes. This is a fast first check, not a replacement for the official conformance test suites.
 
 ## Tests
 

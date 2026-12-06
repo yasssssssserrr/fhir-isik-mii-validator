@@ -138,6 +138,31 @@ class ProfileValidatorTest {
         assertThat(ProfileValidator.entryOf(null)).isNull();
     }
 
+    private static String condition(String code) {
+        return "{\"resourceType\":\"Condition\",\"id\":\"c\",\"code\":{\"coding\":[{\"system\":"
+                + "\"http://fhir.de/CodeSystem/bfarm/icd-10-gm\",\"code\":\"" + code + "\"}]}}";
+    }
+
+    @Test
+    void malformedIcd10GmCodeIsAnErrorAtItsPath() {
+        Report report = validator.validate(condition("E119"), List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.path()).isEqualTo("Condition.code.coding[0]");
+            assertThat(i.message()).contains("'E119'").contains("not whether the code exists");
+        });
+    }
+
+    @Test
+    void wellFormedIcd10GmCodesPassTheSyntaxCheck() {
+        for (String code : List.of("E11.9", "I10", "A00.0", "M54.16", "G30.1†", "F00.1*")) {
+            assertThat(validator.validate(condition(code), List.of()).issues())
+                    .as(code).noneMatch(i -> i.message().contains("ICD-10-GM code"));
+        }
+    }
+
     @Test
     void profileOfReadsTheCanonicalFromAValidatorMessage() {
         assertThat(ProfileValidator.profileOf("minimum required = 1 (from https://x.example/P|1.0)"))

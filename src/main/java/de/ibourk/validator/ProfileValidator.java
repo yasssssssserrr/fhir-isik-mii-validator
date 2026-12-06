@@ -35,6 +35,10 @@ public class ProfileValidator {
 
     private static final Pattern ENTRY = Pattern.compile("^Bundle\\.entry\\[(\\d+)\\]");
 
+    private static final String ICD_10_GM = "http://fhir.de/CodeSystem/bfarm/icd-10-gm";
+
+    private static final Pattern ICD_10_GM_CODE = Pattern.compile("[A-Z]\\d{2}(\\.\\d{1,4})?[!*+\\u2020]?");
+
     private static final Pattern FROM_PROFILE = Pattern.compile("\\(from (https?://[^)\\s]+)\\)");
 
     /**
@@ -114,7 +118,8 @@ public class ProfileValidator {
         profiles.forEach(options::addProfile);
         ValidationResult result = validator.validateWithResult(json, options);
 
-        var issues = result.getMessages().stream().map(ProfileValidator::toIssue).toList();
+        var issues = new ArrayList<>(result.getMessages().stream().map(ProfileValidator::toIssue).toList());
+        checkIcdSyntax(root, root.path("resourceType").asString(), issues);
         List<String> applied = profiles;
         if (applied.isEmpty()) {
             applied = new ArrayList<>();
@@ -124,6 +129,31 @@ public class ProfileValidator {
         }
         return Report.of(root.path("resourceType").asString(), root.path("id").asString(null), applied, issues,
                 entriesOf(root, issues));
+    }
+
+    /**
+     * ICD-10-GM is not bundled, so a code cannot be looked up. Its shape can still be checked: a letter, two
+     * digits, optionally a dot and one to four digits, optionally a dagger/asterisk/exclamation mark.
+     * shortcut: syntax only, a well-formed code that does not exist passes; load the BfArM package to check that.
+     */
+    private static void checkIcdSyntax(JsonNode node, String path, List<Report.Issue> out) {
+        if (node.isArray()) {
+            int i = 0;
+            for (JsonNode child : node) {
+                checkIcdSyntax(child, path + "[" + i++ + "]", out);
+            }
+        } else if (node.isObject()) {
+            String code = node.path("code").asString(null);
+            if (ICD_10_GM.equals(node.path("system").asString(null)) && node.path("code").isString()
+                    && !ICD_10_GM_CODE.matcher(code).matches()) {
+                out.add(new Report.Issue("error", path, null, "ICD-10-GM code '" + code + "' is malformed: expected "
+                        + "a letter and two digits, then optionally a dot and 1 to 4 digits (for example E11.9). "
+                        + "Only the syntax is checked, not whether the code exists.", null, entryOf(path)));
+            }
+            for (var field : node.properties()) {
+                checkIcdSyntax(field.getValue(), path + "." + field.getKey(), out);
+            }
+        }
     }
 
     /** One line per Bundle entry, from the issues whose path starts with {@code Bundle.entry[i]}. */
