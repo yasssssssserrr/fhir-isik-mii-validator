@@ -64,7 +64,7 @@
                 <!-- each test class that loads the validator holds all FHIR packages in memory -->
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-Xmx3g</argLine>
+                    <argLine>-Xmx4g</argLine>
                 </configuration>
             </plugin>
         </plugins>

@@ -37,6 +37,11 @@ public final class Cli {
     }
 
     public static int run(String[] args, PrintStream out, PrintStream err) {
+        return run(args, out, err, null);
+    }
+
+    /** @param provided a validator to reuse (tests), or null to load the packages */
+    static int run(String[] args, PrintStream out, PrintStream err, ProfileValidator provided) {
         List<Path> inputs = new ArrayList<>();
         List<String> profiles = new ArrayList<>();
         Path junit = null;
@@ -83,7 +88,7 @@ public final class Cli {
 
         ProfileValidator validator;
         try {
-            validator = new ProfileValidator();
+            validator = provided != null ? provided : new ProfileValidator();
         } catch (IOException e) {
             err.println("cannot load the profile packages: " + e.getMessage());
             return USAGE;

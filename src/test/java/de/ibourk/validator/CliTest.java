@@ -21,8 +21,12 @@ class CliTest {
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
 
     private int run(String... args) {
-        return Cli.run(args, new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8));
+        try {
+            return Cli.run(args, new PrintStream(out, true, StandardCharsets.UTF_8),
+                    new PrintStream(err, true, StandardCharsets.UTF_8), SharedValidator.get());
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private Path sample(String name) throws IOException {
