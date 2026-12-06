@@ -69,7 +69,7 @@ The dependencies are the transitive closure of the `package.json` files of the p
 
 ## Limits
 
-- **Terminology is not validated for external code systems.** LOINC, SNOMED CT, ICD-10-GM and OPS are licensed or very large and are not bundled, so codes in them are not checked against their value sets; the validator reports those findings as warnings (see above). Slicing that depends on such a value set cannot be evaluated either.
+- **Terminology is not validated for external code systems.** LOINC, SNOMED CT, ICD-10-GM and OPS are licensed or very large and are not bundled, so codes in them are not checked against their value sets; the validator reports those findings as warnings (see above). Slicing that depends on such a value set cannot be evaluated either. What can be checked without the terminology is: ICD-10-GM and OPS codes by format, and numeric LOINC codes by their mod-10 check digit (`CodeSyntax`). Run over every code in the bundled packages, all 1,028 distinct LOINC codes pass the check and all 10 OPS codes match the format, so it does not flag real data; the OPS pattern rests mostly on BfArM's published code structure, since the packages hold few OPS codes. LOINC part, answer and group codes (`LA...`, `LP...`) are not checked.
 - **ICD-10-GM and OPS are not bundled, and why.** The BfArM FHIR packages (`bfarm.terminologien.icd10gm`, canonical `terminologien.bfarm.de`) are not on packages.fhir.org or Simplifier. BfArM distributes them from its own site, where downloading creates a contract of use that the downloader accepts, so they are not vendored here. The ISiK and MII profiles also reference the HL7 Germany system `http://fhir.de/CodeSystem/bfarm/icd-10-gm`, which is a placeholder without codes, so a downloaded BfArM package would additionally need a verified mapping between the two canonicals. Bindings to code systems inside the packages and in HL7 core (for example `AdministrativeGender`) are checked and fail as errors.
 - **Startup takes several seconds and the first validation a few more**, because snapshots are generated lazily. Later requests are fast.
 - **`dom-6` (no narrative) shows up as a warning** on every sample, because the samples carry no `text`. It is a base-spec best-practice rule, not an ISiK or MII requirement.
@@ -82,6 +82,7 @@ src/main/java/de/ibourk/validator/
   ValidatorApplication      Spring Boot entry point
   ValidationController      POST /api/validate, GET /api/packages
   CorsConfig                optional cross-origin access to /api
+  CodeSyntax                ICD-10-GM / OPS format and LOINC check-digit checks
   Cli                       the `validate` command line mode
   JunitXml, SarifJson,      its report formats
   MarkdownSummary

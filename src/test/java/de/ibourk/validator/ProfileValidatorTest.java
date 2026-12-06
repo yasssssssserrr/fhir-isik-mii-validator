@@ -178,6 +178,35 @@ class ProfileValidatorTest {
         });
     }
 
+    private static String coded(String resourceType, String system, String code) {
+        return "{\"resourceType\":\"" + resourceType + "\",\"id\":\"x\",\"code\":{\"coding\":[{\"system\":\""
+                + system + "\",\"code\":\"" + code + "\"}]}}";
+    }
+
+    @Test
+    void aWrongLoincCheckDigitIsAnErrorAtTheCoding() {
+        Report report = validator.validate(coded("Observation", "http://loinc.org", "2339-1"), List.of());
+
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.path()).isEqualTo("Observation.code.coding[0]");
+            assertThat(i.message()).contains("expected 2339-0");
+        });
+        assertThat(validator.validate(coded("Observation", "http://loinc.org", "2339-0"), List.of()).issues())
+                .noneMatch(i -> i.message().contains("check digit"));
+    }
+
+    @Test
+    void aMalformedOpsCodeIsAnErrorAtTheCoding() {
+        Report report = validator.validate(coded("Procedure", CodeSyntax.OPS, "5470.11"), List.of());
+
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.path()).isEqualTo("Procedure.code.coding[0]");
+            assertThat(i.message()).contains("OPS code '5470.11'");
+        });
+    }
+
     @Test
     void wellFormedIcd10GmCodesPassTheSyntaxCheck() {
         for (String code : List.of("E11.9", "I10", "A00.0", "M54.16", "G30.1†", "F00.1*")) {
