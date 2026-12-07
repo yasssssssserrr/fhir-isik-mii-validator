@@ -1,6 +1,6 @@
 # Lessons from validating against ISiK, MII and the Swiss profiles
 
-Notes from building this validator and the [ch-ips-viewer](https://github.com/yasssssssserrr/ch-ips-viewer) against the German ISiK and MII Kerndatensatz profiles and the Swiss CH IPS and CH EMR profiles. Everything here comes from the two repositories, their commit history, or the packages they bundle. Where a statement could not be checked, it says so. Versions are those pinned in the [README](../README.md).
+Notes from building this validator and the [ch-ips-viewer](https://github.com/yasssssssserrr/ch-ips-viewer) against the German ISiK and MII Kerndatensatz profiles and the Swiss CH IPS and CH EMR profiles. Everything here comes from the two repositories, their commit history, the packages they bundle, or the publishers' own release pages (gematik on GitHub, fhir.ch). Where a statement could not be checked, it says so. Versions are those pinned in the [README](../README.md).
 
 ## 1. Packages: pinning is not enough, the dependencies disagree
 
@@ -73,7 +73,7 @@ The viewer uses what the data offers: the FHIR `translation` extension on `_text
 
 "Valid" means: no error from HAPI, with the bundled packages, without most terminology. It does not mean conformance to gematik's or the MII's own test procedures (I did not run both on the same input), that codes exist, or that data is clinically right.
 
-It did find real problems in my own work. Running the viewer against the validator with the Swiss profile set showed generated examples with empty arrays (`coding: []`, `author: []`), date-only values for `DocumentReference.date`, and sections without entries and without narrative (viewer commit `c075e7e`). I did not record which rule asked for the narrative. The viewer's examples are still not profile-validated as a set.
+It did find real problems in my own work. Running the viewer against the validator with the Swiss profile set showed generated examples with empty arrays (`coding: []`, `author: []`), date-only values for `DocumentReference.date`, and sections without entries and without narrative (viewer commit `c075e7e`). The rule that asks for the narrative is probably `cmp-1` in the CH EMR Composition ("text.exists() or entry.exists() or section.exists()"); I read it in the bundled profile but did not re-run the validator to confirm it was the message that appeared. The viewer's examples are still not profile-validated as a set.
 
 ## 8. What I would do differently
 
