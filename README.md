@@ -22,7 +22,7 @@ A Swiss CH IPS document Bundle: every entry gets its own verdict, so the failing
 
 ![Report for a CH IPS Bundle with eleven entries; entry 10, a Procedure, is not valid because Procedure.status is missing](docs/img/report-bundle-entries.png)
 
-Design, package choices and limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Design, package choices and limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What building this against ISiK, MII and the Swiss profiles taught: [docs/LESSONS.md](docs/LESSONS.md).
 
 ## Run
 
