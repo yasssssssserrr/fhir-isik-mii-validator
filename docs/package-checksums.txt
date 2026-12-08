@@ -1,7 +1,9 @@
 132b7f6e38fc4014d6f6eb4a13b7f2a79cd8218af1539ec84ca3dd6c683b3f91 *ch.fhir.ig.ch-core-7.0.0-ballot.tgz
 acfc1d5deb390468129bbbacf350b1a9760758783b224c3aececd7c6e0da0a68 *ch.fhir.ig.ch-emed-6.0.0.tgz
 8b0ebd5973b340617dc2714cd5e12401de7fd6d26d22779fe7e58fabf806f936 *ch.fhir.ig.ch-emr-1.0.0-ballot.tgz
+769e2619e9e6560c0a2a6a5c1041cdbc7c2d5c0276e1175abe0e26e9868fb83b *ch.fhir.ig.ch-etoc-3.0.1.tgz
 cc8d5f5611a3b924bc91f2516622f4d43f10f8c7e949c4957a9c98696c077422 *ch.fhir.ig.ch-ips-2.0.0.tgz
+0d03ab61a852022d9b1b3a7765b166fb335937e58ae5e02868b87850ff2c7c6e *ch.fhir.ig.ch-orf-3.0.2.tgz
 756df13f6d9ee9bb15ef66e9cfe861fe36a897e19dc4dc1a5122f1490a1bf072 *ch.fhir.ig.ch-term-3.4.0.tgz
 e0f4c05f0750afeac24e6283f98dc7711fb4d3f1f352ac1b7c88f65c1a531784 *de.basisprofil.r4-1.6.0.tgz
 eeaac78ee4be6231c9632006bf91f2f3844f6decc14a181ba80e0c6262628574 *de.fhir.medication-1.0.7.tgz

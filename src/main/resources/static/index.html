@@ -49,7 +49,7 @@
 <body>
 <main>
   <h1>ISiK / MII FHIR validator</h1>
-  <p class="lede">Checks a FHIR R4 resource against the gematik ISiK, Medizininformatik-Initiative and Swiss CH IPS / CH EMR profiles it declares in <code>meta.profile</code>, or against one you choose. Use synthetic data only.</p>
+  <p class="lede">Checks a FHIR R4 resource against the gematik ISiK, Medizininformatik-Initiative and Swiss CH IPS / CH EMR / CH eTOC profiles it declares in <code>meta.profile</code>, or against one you choose. Use synthetic data only.</p>
 
   <div class="bar">
     <div>
@@ -65,6 +65,7 @@
         <option value="bundle-mixed.json">Bundle, one entry fails</option>
         <option value="ch-ips-bundle-valid.json">CH IPS document Bundle, valid</option>
         <option value="ch-ips-bundle-invalid.json">CH IPS document Bundle, one entry fails</option>
+        <option value="ch-etoc-bundle-valid.json">CH eTOC referral document Bundle, valid</option>
       </select>
     </div>
     <div>

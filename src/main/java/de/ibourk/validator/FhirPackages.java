@@ -21,7 +21,8 @@ public final class FhirPackages {
             new Pkg("de.medizininformatikinitiative.kerndatensatz.laborbefund", "2026.0.3"),
             new Pkg("ch.fhir.ig.ch-ips", "2.0.0"),
             // STU1 ballot, open for comment until the end of 2026
-            new Pkg("ch.fhir.ig.ch-emr", "1.0.0-ballot"));
+            new Pkg("ch.fhir.ig.ch-emr", "1.0.0-ballot"),
+            new Pkg("ch.fhir.ig.ch-etoc", "3.0.1"));
 
     /** Cross-version extensions; loaded for its StructureDefinitions only (see ProfileValidator). */
     public static final Pkg XVER = new Pkg("hl7.fhir.uv.xver-r5.r4", "0.1.0");
@@ -43,7 +44,8 @@ public final class FhirPackages {
             new Pkg("ch.fhir.ig.ch-term", "3.4.0"),
             // CH IPS and CH EMED declare CH Core 6.0.0, CH EMR declares 7.0.0-ballot; one version wins (the newest)
             new Pkg("ch.fhir.ig.ch-core", "7.0.0-ballot"),
-            new Pkg("ch.fhir.ig.ch-emed", "6.0.0"));
+            new Pkg("ch.fhir.ig.ch-emed", "6.0.0"),
+            new Pkg("ch.fhir.ig.ch-orf", "3.0.2"));
 
     private FhirPackages() {
     }

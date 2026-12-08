@@ -1,0 +1,254 @@
+{
+  "resourceType": "Bundle",
+  "id": "ch-etoc-referral-valid",
+  "meta": {
+    "profile": ["http://fhir.ch/ig/ch-etoc/StructureDefinition/ch-etoc-document"]
+  },
+  "identifier": {
+    "system": "urn:ietf:rfc:3986",
+    "value": "urn:uuid:26d3dff7-ab05-4737-a49c-5eccd33595f7"
+  },
+  "type": "document",
+  "timestamp": "2026-12-08T10:15:00+01:00",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:11111111-1111-1111-1111-111111111111",
+      "resource": {
+        "resourceType": "Composition",
+        "id": "comp-etoc",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-etoc/StructureDefinition/ch-etoc-composition"]
+        },
+        "text": {
+          "status": "additional",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">CH eTOC Referral</div>"
+        },
+        "extension": [
+          {
+            "url": "http://fhir.ch/ig/ch-orf/StructureDefinition/ch-orf-receiver",
+            "valueReference": { "reference": "urn:uuid:66666666-6666-6666-6666-666666666666" }
+          }
+        ],
+        "status": "final",
+        "type": {
+          "coding": [{ "system": "http://snomed.info/sct", "code": "371535009", "display": "Transfer of care report" }]
+        },
+        "category": [
+          {
+            "coding": [{ "system": "http://snomed.info/sct", "code": "721927009", "display": "Referral note" }]
+          }
+        ],
+        "subject": { "reference": "urn:uuid:55555555-5555-5555-5555-555555555555" },
+        "date": "2026-12-08T10:15:00+01:00",
+        "author": [{ "reference": "urn:uuid:77777777-7777-7777-7777-777777777777" }],
+        "title": "Zuweisungsschreiben",
+        "section": [
+          {
+            "title": "Order-Referral",
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "93037-0" }] },
+            "entry": [
+              { "reference": "urn:uuid:22222222-2222-2222-2222-222222222222" },
+              { "reference": "urn:uuid:33333333-3333-3333-3333-333333333333" },
+              { "reference": "urn:uuid:44444444-4444-4444-4444-444444444444" }
+            ]
+          },
+          {
+            "title": "Problems",
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "11450-4" }] },
+            "entry": [{ "reference": "urn:uuid:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }]
+          },
+          {
+            "title": "Allergies",
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "48765-2" }] },
+            "entry": [{ "reference": "urn:uuid:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" }]
+          },
+          {
+            "title": "Medications",
+            "code": { "coding": [{ "system": "http://loinc.org", "code": "10160-0" }] },
+            "entry": [{ "reference": "urn:uuid:cccccccc-cccc-cccc-cccc-cccccccccccc" }]
+          }
+        ]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:22222222-2222-2222-2222-222222222222",
+      "resource": {
+        "resourceType": "Questionnaire",
+        "id": "q-etoc",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-orf/StructureDefinition/ch-orf-questionnaire"]
+        },
+        "url": "http://fhir.ch/ig/ch-etoc/Questionnaire/QuestionnaireEtoc",
+        "status": "active"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:33333333-3333-3333-3333-333333333333",
+      "resource": {
+        "resourceType": "QuestionnaireResponse",
+        "id": "qr-etoc",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-orf/StructureDefinition/ch-orf-questionnaireresponse"]
+        },
+        "questionnaire": "http://fhir.ch/ig/ch-etoc/Questionnaire/QuestionnaireEtoc",
+        "status": "completed",
+        "subject": { "reference": "urn:uuid:55555555-5555-5555-5555-555555555555" }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:44444444-4444-4444-4444-444444444444",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "sr-etoc",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-etoc/StructureDefinition/ch-etoc-servicerequest"]
+        },
+        "identifier": [
+          {
+            "type": {
+              "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/v2-0203", "code": "PLAC" }]
+            },
+            "system": "urn:oid:2.999.1.2.3",
+            "value": "REF-2026-001"
+          }
+        ],
+        "status": "active",
+        "intent": "order",
+        "priority": "urgent",
+        "code": { "text": "Cardiology evaluation for exertional chest pain" },
+        "subject": { "reference": "urn:uuid:55555555-5555-5555-5555-555555555555" },
+        "requester": { "reference": "urn:uuid:77777777-7777-7777-7777-777777777777" },
+        "reasonCode": [{ "text": "Suspected stable angina pectoris" }],
+        "reasonReference": [{ "reference": "urn:uuid:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" }],
+        "note": [{ "text": "Please evaluate for stress ECG / coronary workup." }]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:55555555-5555-5555-5555-555555555555",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-etoc",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-patient"]
+        },
+        "name": [{ "family": "Ufferer", "given": ["Susanna"] }],
+        "gender": "female",
+        "birthDate": "1970-03-14"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:66666666-6666-6666-6666-666666666666",
+      "resource": {
+        "resourceType": "PractitionerRole",
+        "id": "role-receiver",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-practitionerrole"]
+        },
+        "practitioner": { "reference": "urn:uuid:88888888-8888-8888-8888-888888888888" },
+        "organization": { "reference": "urn:uuid:99999999-9999-9999-9999-999999999999" }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:77777777-7777-7777-7777-777777777777",
+      "resource": {
+        "resourceType": "PractitionerRole",
+        "id": "role-requester",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-practitionerrole"]
+        },
+        "practitioner": { "reference": "urn:uuid:dddddddd-dddd-dddd-dddd-dddddddddddd" },
+        "organization": { "reference": "urn:uuid:eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee" }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:88888888-8888-8888-8888-888888888888",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "prac-receiver",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-practitioner"]
+        },
+        "name": [{ "family": "Meier", "given": ["Lukas"], "prefix": ["Dr. med."] }]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:99999999-9999-9999-9999-999999999999",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "org-receiver",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-organization"]
+        },
+        "name": "Kantonsspital Kardiologie"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:dddddddd-dddd-dddd-dddd-dddddddddddd",
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "prac-requester",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-practitioner"]
+        },
+        "name": [{ "family": "Keller", "given": ["Anna"], "prefix": ["Dr. med."] }]
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "org-requester",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-organization"]
+        },
+        "name": "Hausarztpraxis Limmat"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-primary",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-etoc/StructureDefinition/ch-etoc-primary-diagnosis"]
+        },
+        "clinicalStatus": {
+          "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active" }]
+        },
+        "category": [
+          {
+            "coding": [{ "system": "http://fhir.ch/ig/ch-etoc/CodeSystem/ch-etoc-conditioncategory", "code": "primary-diagnosis" }]
+          }
+        ],
+        "code": { "text": "Exertional chest pain (I20.8)" },
+        "subject": { "reference": "urn:uuid:55555555-5555-5555-5555-555555555555" }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "allergy-penicillin",
+        "meta": {
+          "profile": ["http://fhir.ch/ig/ch-etoc/StructureDefinition/ch-etoc-allergyintolerance"]
+        },
+        "clinicalStatus": {
+          "coding": [{ "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", "code": "active" }]
+        },
+        "criticality": "high",
+        "code": { "text": "Penicillin" },
+        "patient": { "reference": "urn:uuid:55555555-5555-5555-5555-555555555555" }
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:cccccccc-cccc-cccc-cccc-cccccccccccc",
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "med-aspirin",
+        "status": "active",
+        "medicationCodeableConcept": { "text": "Aspirin Cardio 100 mg daily" },
+        "subject": { "reference": "urn:uuid:55555555-5555-5555-5555-555555555555" }
+      }
+    }
+  ]
+}

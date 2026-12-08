@@ -221,4 +221,26 @@ class ProfileValidatorTest {
                 .isEqualTo("https://x.example/P|1.0");
         assertThat(ProfileValidator.profileOf("no profile here")).isNull();
     }
+
+    @Test
+    void validChEtocDocumentBundleHasNoErrors() throws IOException {
+        Report report = validator.validate(sample("ch-etoc-bundle-valid.json"), List.of());
+
+        assertThat(report.valid())
+                .withFailMessage(() -> "Expected valid CH eTOC bundle, got issues: " + report.issues())
+                .isTrue();
+    }
+
+    @Test
+    void chEtocReferralWithoutPlacerIdentifierFailsValidation() throws IOException {
+        String broken = sample("ch-etoc-bundle-valid.json").replaceFirst(
+                "\"identifier\": \\[[\\s\\S]*?\"value\": \"REF-2026-001\"\\s*\\}\\s*\\],", "");
+        Report report = validator.validate(broken, List.of());
+
+        assertThat(report.valid()).isFalse();
+        assertThat(report.issues()).anySatisfy(i -> {
+            assertThat(i.severity()).isEqualTo("error");
+            assertThat(i.message()).contains("ServiceRequest.identifier");
+        });
+    }
 }
