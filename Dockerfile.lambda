@@ -1,0 +1,17 @@
+# AWS Lambda variant of the image. Build from a clean checkout (COPY . . takes everything not in .dockerignore):
+#   docker build --platform linux/amd64 --provenance=false -f Dockerfile.lambda -t <ecr-repository-url>:latest .
+# The Lambda Web Adapter forwards function URL requests to port 8080.
+FROM eclipse-temurin:17-jdk-noble AS build
+WORKDIR /src
+COPY . .
+# the tests run in CI
+RUN ./mvnw -B -q package -DskipTests
+
+FROM eclipse-temurin:17-jre-noble
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 /lambda-adapter /opt/extensions/lambda-adapter
+COPY --from=build /src/target/fhir-isik-mii-validator-*.jar /app/app.jar
+ENV AWS_LWA_PORT=8080 \
+    AWS_LWA_READINESS_CHECK_PATH=/api/packages \
+    AWS_LWA_ASYNC_INIT=true
+# about 2.5 GB resident in use: give the function at least 3008 MB
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=70", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-jar", "/app/app.jar"]
