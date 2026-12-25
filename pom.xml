@@ -71,6 +71,8 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <argLine>-Xmx4g</argLine>
+                    <!-- static validators are never released, so each test class gets its own JVM -->
+                    <reuseForks>false</reuseForks>
                 </configuration>
             </plugin>
         </plugins>
