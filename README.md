@@ -24,6 +24,8 @@ A Swiss CH IPS document Bundle: every entry gets its own verdict, so the failing
 
 Design, package choices and limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What building this against ISiK, MII and the Swiss profiles taught: [docs/LESSONS.md](docs/LESSONS.md).
 
+**[Live demo](https://yptqctlpf66hmcpweakkzmdz2e0zrxqy.lambda-url.eu-north-1.on.aws/)** on AWS Lambda. It is public, so use synthetic data only. The first request after a quiet period takes about 40 seconds, and the first large Bundle about 20 more.
+
 ## Run
 
 Needs Java 17, or Docker.
@@ -41,6 +43,16 @@ Open <http://localhost:8080> for the report UI: paste a resource, drop a `.json`
 To check codes in LOINC, SNOMED CT and the like against a real terminology server, set `VALIDATOR_TX_SERVER` to its base URL (CLI: `--tx-server <url>`). It is off by default, because the codes in your resources are sent to that server; use one you are allowed to send data to. What the bundled packages define is still answered locally, only the rest goes to the server, and "terminology not checked" warnings are no longer produced. If the server cannot be reached or refuses, nothing is validated: the API answers HTTP 502 and the CLI reports the file as failed. It is tested against a stub server in the test suite, and once by hand: the CLI was run with `--tx-server` against [fhir-terminology-service](https://github.com/yasssssssserrr/fhir-terminology-service): a code of its sample passed, a wrong display came back as a warning with the server's message, and codes outside its sample (the service holds only a small sample unless it is given a release) came back as errors. Only the CLI was tried that way, not the API or the UI, and not against a full LOINC or SNOMED CT release; the public tx.fhir.org answers 401 at the moment.
 
 To let a browser app on another origin call the API, set `VALIDATOR_CORS_ALLOWED_ORIGINS` (comma separated, for example `http://localhost:5173`). It is off by default and applies to `/api/**` for GET and POST.
+
+## AWS Lambda
+
+The live demo runs [Dockerfile.lambda](Dockerfile.lambda) (the same jar behind the AWS Lambda Web Adapter) with 3008 MB, a 120 second timeout and a function URL. Build it from a clean checkout, push it to ECR and point the function at it:
+
+```powershell
+docker build --platform linux/amd64 --provenance=false -f Dockerfile.lambda -t <ecr-repository-url>:latest .
+docker push <ecr-repository-url>:latest
+aws lambda update-function-code --function-name isik-validator --image-uri <ecr-repository-url>:latest
+```
 
 ## Use the API
 
